@@ -44,7 +44,7 @@
     "@babel/core": "^7.29.17",
     "@babel/plugin-syntax-flow": "^8.1.5",
     "@babel/plugin-transform-react-jsx": "^7.29.17",
-    "@babel/preset-env": "^7.29.14",
+    "@babel/preset-env": "^7.29.17",
     "@babel/preset-react": "^7.29.17",
     "@fortawesome/fontawesome-svg-core": "^7.3.1",
     "@fortawesome/free-brands-svg-icons": "^7.3.1",
