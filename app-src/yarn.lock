@@ -189,10 +189,10 @@
   resolved "https://registry.yarnpkg.com/@babel/helper-plugin-utils/-/helper-plugin-utils-7.29.17.tgz#234b16c36cbb85638e029ffd631e169b076d9e74"
   integrity sha512-pdztM6tDPJu52CYy07frAD1XpDAvndtxPhPyehcarNv5Pyq5hutWmTVXd0XIPaI749vUIJ+vxG6KYWoVExn+lg==
 
-"@babel/helper-plugin-utils@^8.0.1":
-  version "8.0.1"
-  resolved "https://registry.yarnpkg.com/@babel/helper-plugin-utils/-/helper-plugin-utils-8.0.1.tgz#d1c9d8ae225902c597deac8c79ace4227feac8af"
-  integrity sha512-3PKFgjTyPlhFhorfP+SjKQxLViIL++zWjFOO4hGriYU+Bsm983DxEM1JmDRJVWXV0O9npu+xXRqz7Pbd3mh70g==
+"@babel/helper-plugin-utils@^8.1.5":
+  version "8.1.5"
+  resolved "https://registry.yarnpkg.com/@babel/helper-plugin-utils/-/helper-plugin-utils-8.1.5.tgz#b42e1fc95a304110623164f8fc90b1f8c98938b6"
+  integrity sha512-X3E0eEi4cxf7qho5pHWZcfbLOdbky490crz+HUzEKZAIJUrd6ug/4L/5GuFljOEPF46dojslJ6/pdhmrzTfDEw==
 
 "@babel/helper-remap-async-to-generator@^7.29.7":
   version "7.29.7"
@@ -352,12 +352,12 @@
   dependencies:
     "@babel/helper-plugin-utils" "^7.14.5"
 
-"@babel/plugin-syntax-flow@^8.0.1":
-  version "8.0.1"
-  resolved "https://registry.yarnpkg.com/@babel/plugin-syntax-flow/-/plugin-syntax-flow-8.0.1.tgz#c60a42b101056ec3b2c986a4a3be82ca4fbe2f94"
-  integrity sha512-0cXdg5GCKK+PoV+Anjbi0yAXq/mq1iIRBiMG1REOLc4iLN4jj86dWS08qMatUYAsNMzkcurn4okYHnoy0B1Txg==
+"@babel/plugin-syntax-flow@^8.1.5":
+  version "8.1.5"
+  resolved "https://registry.yarnpkg.com/@babel/plugin-syntax-flow/-/plugin-syntax-flow-8.1.5.tgz#63ce4c3fd3451e7976326ea3aca6d247bc40440f"
+  integrity sha512-8VuwjoAwGCO5QWZXe0w8B9mVPb836nfzYPOq2zvBcqNP97e9zda4UTVHFX9ZtJQeB9VPKcqSCQMhcu8/gN6/tA==
   dependencies:
-    "@babel/helper-plugin-utils" "^8.0.1"
+    "@babel/helper-plugin-utils" "^8.1.5"
 
 "@babel/plugin-syntax-import-assertions@^7.29.7":
   version "7.29.7"
