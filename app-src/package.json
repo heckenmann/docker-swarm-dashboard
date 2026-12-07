@@ -43,7 +43,7 @@
   "devDependencies": {
     "@babel/core": "^7.29.17",
     "@babel/plugin-syntax-flow": "^8.0.1",
-    "@babel/plugin-transform-react-jsx": "^7.29.7",
+    "@babel/plugin-transform-react-jsx": "^7.29.17",
     "@babel/preset-env": "^7.29.14",
     "@babel/preset-react": "^7.29.7",
     "@fortawesome/fontawesome-svg-core": "^7.3.1",
