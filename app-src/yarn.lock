@@ -1158,16 +1158,16 @@
   dependencies:
     "@types/estree" "^1.0.9"
 
-"@es-joy/jsdoccomment@^1.1.0", "@es-joy/jsdoccomment@~1.2.4":
-  version "1.2.5"
-  resolved "https://registry.yarnpkg.com/@es-joy/jsdoccomment/-/jsdoccomment-1.2.5.tgz#db2fde8e4ff1095229a0f0905415482136e262fc"
-  integrity sha512-95LF+2nV3bYtU5uoltiG7ASiV3t8ncPVuvOk6Yo+tAu9zDs4hNajGP3c6w5rxMGC/cS8v4+V0mqLUCaOe/vpEg==
+"@es-joy/jsdoccomment@^1.1.0", "@es-joy/jsdoccomment@~1.2.5":
+  version "1.2.7"
+  resolved "https://registry.yarnpkg.com/@es-joy/jsdoccomment/-/jsdoccomment-1.2.7.tgz#9993ca4f05e17dad32b7c40ddbdf1658588396ce"
+  integrity sha512-qiAtIC2V/yLKBM/2Ws8dT8g6GE2nngFbzkc2VKz3cc5e4p0OVbEgmCUjNG7wAPb+cCnmgVtlH+cjz/tTUwGvmQ==
   dependencies:
     "@types/estree" "^1.0.11"
     "@typescript-eslint/types" "^8.74.0"
     comment-parser "1.4.11"
     esquery "^1.7.0"
-    jsdoc-type-pratt-parser "~9.5.0"
+    jsdoc-type-pratt-parser "~9.5.1"
 
 "@es-joy/resolve.exports@1.2.0":
   version "1.2.0"
@@ -3933,13 +3933,13 @@ eslint-plugin-import@^2.32.0:
     string.prototype.trimend "^1.0.9"
     tsconfig-paths "^3.15.0"
 
-eslint-plugin-jsdoc@^65.7.1:
-  version "65.7.1"
-  resolved "https://registry.yarnpkg.com/eslint-plugin-jsdoc/-/eslint-plugin-jsdoc-65.7.1.tgz#fba2b363cc48bac99cd3c93cfdf4a5eaf3ad1756"
-  integrity sha512-Def2VM1B+X7FEWosLiljsWRclbpgqlsTuFHUPxXm26ABcUJE/rLlqRmRdiDc02ujAWPzVx5drHrtHvGF3l3edQ==
+eslint-plugin-jsdoc@^65.7.2:
+  version "65.7.2"
+  resolved "https://registry.yarnpkg.com/eslint-plugin-jsdoc/-/eslint-plugin-jsdoc-65.7.2.tgz#4b8a988a524bdabb2549a4767a93eedc06ca599b"
+  integrity sha512-yFYPz2X3sn1ViQ9smdCrGA9V5By3mALcy1tMBlmK47pKMW7nwXKcbH7U+lFEz+RnfO4z7TqdXUomEO8KugTTJw==
   dependencies:
     "@es-joy/escodegen" "^5.0.1"
-    "@es-joy/jsdoccomment" "~1.2.4"
+    "@es-joy/jsdoccomment" "~1.2.5"
     "@es-joy/resolve.exports" "1.2.0"
     "@typescript-eslint/utils" "^8.74.0"
     are-docs-informative "^0.1.1"
@@ -5448,10 +5448,10 @@ jsbn@~0.1.0:
   resolved "https://registry.npmjs.org/jsbn/-/jsbn-0.1.1.tgz"
   integrity sha512-UVU9dibq2JcFWxQPA6KCqj5O42VOmAY3zQUfEKxU0KpTGXwNoCjkX1e13eHNvw/xPynt6pU0rZ1htjWTNTSXsg==
 
-jsdoc-type-pratt-parser@~9.5.0:
-  version "9.5.0"
-  resolved "https://registry.yarnpkg.com/jsdoc-type-pratt-parser/-/jsdoc-type-pratt-parser-9.5.0.tgz#fa77c742b35ec2468cc4b22cc41aca77dcdaecec"
-  integrity sha512-Qu/AuBJocEUhxq187P4Ud7xGBHB+NhtrclSrS7Utkr6uNeeh8BrZ5+Ax/AGe8VXQLGY+4oYgbUp04hY8iGsIWA==
+jsdoc-type-pratt-parser@~9.5.1:
+  version "9.5.1"
+  resolved "https://registry.yarnpkg.com/jsdoc-type-pratt-parser/-/jsdoc-type-pratt-parser-9.5.1.tgz#cba013499d3c6513b8cbf05086fb9fb1246a8f57"
+  integrity sha512-kdYJpnvQhLMYvnVVvRjn8SC/o/7bBF3sh6L+ByjLcmc+14XTAZSjJYrIUP8QFcbbhQmwPWzIWTOEHcUoXaiO3A==
   dependencies:
     "@types/estree" "^1.0.9"
 
