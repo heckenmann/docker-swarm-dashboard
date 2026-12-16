@@ -41,7 +41,7 @@
     ]
   },
   "devDependencies": {
-    "@babel/core": "^7.29.17",
+    "@babel/core": "^7.29.19",
     "@babel/plugin-syntax-flow": "^8.1.5",
     "@babel/plugin-transform-react-jsx": "^7.29.17",
     "@babel/preset-env": "^7.29.17",
