@@ -1163,10 +1163,10 @@
   dependencies:
     "@types/estree" "^1.0.9"
 
-"@es-joy/jsdoccomment@^1.1.0", "@es-joy/jsdoccomment@~1.2.7":
-  version "1.2.8"
-  resolved "https://registry.yarnpkg.com/@es-joy/jsdoccomment/-/jsdoccomment-1.2.8.tgz#c2629b1e70973902d9ba5e453114a0541c50bf47"
-  integrity sha512-mOhviFn5rB4P3FbNfHwO1Kzw1rrEWjtgK9nQe9R7LfPqRDWvLZN7CX0xvt+CdeDP5EeIXCZFXvwkpyEtV6iajw==
+"@es-joy/jsdoccomment@^1.1.0", "@es-joy/jsdoccomment@~1.2.9":
+  version "1.2.11"
+  resolved "https://registry.yarnpkg.com/@es-joy/jsdoccomment/-/jsdoccomment-1.2.11.tgz#2935d6f03f77dae04c1108b68f4457f4c3978ce4"
+  integrity sha512-uvX3jZu6b31M7Qhzi3AufzuGze4X59cf6BkzILr49v9h58TNpC1ZcT8uTNMQEg/RiP43Q96NX9yoEJ2W1W5qnA==
   dependencies:
     "@types/estree" "^1.0.11"
     "@typescript-eslint/types" "^8.74.0"
@@ -3938,13 +3938,13 @@ eslint-plugin-import@^2.32.0:
     string.prototype.trimend "^1.0.9"
     tsconfig-paths "^3.15.0"
 
-eslint-plugin-jsdoc@^65.8.0:
-  version "65.8.0"
-  resolved "https://registry.yarnpkg.com/eslint-plugin-jsdoc/-/eslint-plugin-jsdoc-65.8.0.tgz#34dc0e9bdadc2664503c72ae58f71cb470b5316d"
-  integrity sha512-UmFaWcLmjOJGAp5j/fCVpUfyjYT4VrwIEYi4mREVg+5Tqp20W/oig6ytZ4dq6Pi/mhHG8waDuD6nZUadcGMDkg==
+eslint-plugin-jsdoc@^65.8.1:
+  version "65.8.1"
+  resolved "https://registry.yarnpkg.com/eslint-plugin-jsdoc/-/eslint-plugin-jsdoc-65.8.1.tgz#f20439ae2ca588a652c72a01b59b3cc35d28a8c7"
+  integrity sha512-tXyoYD1STolRtPWJ7haPBvEjgBdvk6doqM0hkC7XbIKsQYKc7WL2bxjNP7FfxkdKEC0Y9czpuYMzq663g4qq2A==
   dependencies:
     "@es-joy/escodegen" "^5.0.1"
-    "@es-joy/jsdoccomment" "~1.2.7"
+    "@es-joy/jsdoccomment" "~1.2.9"
     "@es-joy/resolve.exports" "1.2.0"
     "@typescript-eslint/utils" "^8.74.0"
     are-docs-informative "^0.1.1"
