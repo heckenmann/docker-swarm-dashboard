@@ -2749,10 +2749,10 @@ apex-commons@^0.11.0:
   resolved "https://registry.yarnpkg.com/apex-commons/-/apex-commons-0.11.0.tgz#aadb7187662bcd1eb7e0031fc5aa9eb38eb083b2"
   integrity sha512-r0t1hq4eNzjqRHlf0qG9jiwhd3g/68A9QvgVyjres4oif72NWA1pcvFizpx7gjc/SPECALq0KkL5f12ODIDBPA==
 
-apexcharts@^8.10.0:
-  version "8.10.0"
-  resolved "https://registry.yarnpkg.com/apexcharts/-/apexcharts-8.10.0.tgz#e66ab450ba3cce646f40fb778d45cb0ddd242c09"
-  integrity sha512-aX0/ukrXT0Cg9rHdFAmDgOFnEAq4zb263oZtlWHENP1xx+15iYS2hRKlQC4JCU54AO8Iwkw70LCk2FEr8hYL8A==
+apexcharts@^8.10.1:
+  version "8.10.1"
+  resolved "https://registry.yarnpkg.com/apexcharts/-/apexcharts-8.10.1.tgz#543d1129ec74678f731022b0e28010e9270faed8"
+  integrity sha512-PBhm6fs9pyc2M27EV0dJ8LkHPUQVgQ7IyKEWuEABEnSV9r53tfQapynLsme3kRy11kY3/FeoOGWEZyV0br886w==
   dependencies:
     apex-commons "^0.11.0"
 
