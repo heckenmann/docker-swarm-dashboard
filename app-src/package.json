@@ -63,7 +63,7 @@
     "bootstrap": "^5.3.9",
     "concurrently": "^10.1.0",
     "cors": "^2.8.6",
-    "cypress": "^16.5.1",
+    "cypress": "^16.6.0",
     "eslint": "^9.39.2",
     "eslint-config-prettier": "^10.2.0",
     "eslint-import-resolver-alias": "^1.1.2",
