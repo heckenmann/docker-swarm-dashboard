@@ -41,7 +41,7 @@
     ]
   },
   "devDependencies": {
-    "@babel/core": "^7.29.20",
+    "@babel/core": "^7.29.21",
     "@babel/plugin-syntax-flow": "^8.1.5",
     "@babel/plugin-transform-react-jsx": "^7.29.17",
     "@babel/preset-env": "^7.29.20",
@@ -68,7 +68,7 @@
     "eslint-config-prettier": "^10.2.0",
     "eslint-import-resolver-alias": "^1.1.2",
     "eslint-plugin-import": "^2.32.0",
-    "eslint-plugin-jsdoc": "^65.8.3",
+    "eslint-plugin-jsdoc": "^65.8.7",
     "eslint-plugin-jsx-a11y": "^6.10.2",
     "eslint-plugin-prettier": "^5.5.7",
     "eslint-plugin-react": "^7.37.5",
