@@ -5420,10 +5420,10 @@ jotai-location@^0.6.2:
   resolved "https://registry.npmjs.org/jotai-location/-/jotai-location-0.6.2.tgz"
   integrity sha512-D+fqGNNgPHpehOsGBsYsS7F3kNgml099MJrGYt8YlLumcnoTVrBdcO+Y11KyMlyzwPihEN0HPUgke9Iihz9OXw==
 
-jotai@^3.1.0:
-  version "3.1.0"
-  resolved "https://registry.yarnpkg.com/jotai/-/jotai-3.1.0.tgz#e6b52a458c48fad449663ed81ea44c9f51af615f"
-  integrity sha512-WF8XycAynX1HqDuJuyG8RVqN/oXhXB6ZAbBXkvFt32zlpdlUMZT7I2jRbDqCOP42QCYmuBUiCfpWGl39o1sTfg==
+jotai@^3.1.1:
+  version "3.1.1"
+  resolved "https://registry.yarnpkg.com/jotai/-/jotai-3.1.1.tgz#f879d0a81ed0b17f0ef159c40b337d506e938ca4"
+  integrity sha512-OZATUSwNk0hUXpfLyJ8MfWB+nV0a6KeYMTbPKgycteYXB7RzS4wChhJdYM1ZSAxc3s65gK1EIi5gZMhUZdHMWw==
 
 "js-tokens@^3.0.0 || ^4.0.0", js-tokens@^4.0.0:
   version "4.0.0"
