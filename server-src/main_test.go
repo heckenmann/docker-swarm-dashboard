@@ -8,7 +8,7 @@ import (
 	"os"
 	"testing"
 
-	dockclient "github.com/docker/docker/client"
+	dockclient "github.com/moby/moby/client"
 )
 
 // TestBuildHandler_PathPrefixRedirect verifies that when a pathPrefix is set,
@@ -79,7 +79,7 @@ func TestGetHTTPPort_FromEnv(t *testing.T) {
 func TestGetCli_Singleton(t *testing.T) {
 	defer ResetCli()
 	// create a dummy client and inject it
-	cNew, err := dockclient.NewClientWithOpts(dockclient.WithHost("http://127.0.0.1:1"), dockclient.WithVersion("1.35"))
+	cNew, err := dockclient.New(dockclient.WithHost("http://127.0.0.1:1"), dockclient.WithAPIVersion("1.35"))
 	if err != nil {
 		t.Fatalf("failed to create dummy docker client: %v", err)
 	}
@@ -107,7 +107,7 @@ func TestGetCli_Singleton(t *testing.T) {
 func TestHealthHandler_DockerUnreachable_Returns503(t *testing.T) {
 	defer ResetCli()
 	// inject a client that points at a non-existing socket/port so Info() fails
-	cBad, err := dockclient.NewClientWithOpts(dockclient.WithHost("unix:///nonexistent.sock"), dockclient.WithVersion("1.35"))
+	cBad, err := dockclient.New(dockclient.WithHost("unix:///nonexistent.sock"), dockclient.WithAPIVersion("1.35"))
 	if err != nil {
 		// client creation could succeed even if host is unreachable; only fail test if creation itself errors
 		t.Fatalf("failed to create docker client for unreachable host: %v", err)
@@ -141,7 +141,7 @@ func TestHealthHandler_MockedDockerServer_OK(t *testing.T) {
 
 	defer ResetCli()
 	// create a client that points to the test server and inject it
-	cMock, err := dockclient.NewClientWithOpts(dockclient.WithHost(server.URL), dockclient.WithVersion("1.35"))
+	cMock, err := dockclient.New(dockclient.WithHost(server.URL), dockclient.WithAPIVersion("1.35"))
 	if err != nil {
 		t.Fatalf("failed to create docker client for mocked server: %v", err)
 	}
@@ -161,7 +161,7 @@ func TestHealthHandler_MockedDockerServer_OK(t *testing.T) {
 	if err != nil {
 		t.Fatalf("getCli failed: %v", err)
 	}
-	_, err = cli.Info(context.Background())
+	_, err = cli.Info(context.Background(), dockclient.InfoOptions{})
 	if err != nil {
 		t.Fatalf("expected Info() to succeed against mocked server, got %v", err)
 	}

@@ -86,7 +86,7 @@ Docker Swarm Dashboard supports environment variables for configuration.
 | `DSD_VERSION_CHECK_ENABLED` | When `true`, the system will check for updates and notify in the UI if a new version is available. | `false` |
 | `DSD_VERSION_CHECK_CACHE_TIMEOUT_MINUTES` | Cache duration in minutes for version check results. | `60` |
 | `DSD_WELCOME_MESSAGE` | If set, this message will be displayed to the user in a modal dialog when the web application is opened in the browser. | (none) |
-| `DOCKER_API_VERSION` | Forces a specific Docker API version to use (e.g. `1.35`, `1.41`). When not specified, the server automatically negotiates the highest API version supported by both the client and Docker daemon. Only set this if you need to force a specific version for compatibility. | (auto-negotiated) |
+| `DOCKER_API_VERSION` | Overrides the negotiated Docker API version (e.g. `1.41`). Automatic negotiation requires Docker API `1.40` or later (Docker Engine 19.03+). Leave this unset unless a specific version is needed. | (auto-negotiated) |
 
 If `DSD_ALLOWED_ORIGINS` is not set, the server logs a startup warning because all HTTP CORS and WebSocket origins are allowed for backward compatibility.
 

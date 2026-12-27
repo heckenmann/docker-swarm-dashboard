@@ -5,9 +5,9 @@ import (
 	"net/http"
 	"os"
 
-	"github.com/docker/docker/client"
 	"github.com/gorilla/handlers"
 	"github.com/gorilla/mux"
+	"github.com/moby/moby/client"
 
 	dockerclient "heckenmann.de/docker-swarm-dashboard/v2/internal/docker"
 )

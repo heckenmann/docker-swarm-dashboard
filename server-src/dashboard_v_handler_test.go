@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	swarmtypes "github.com/docker/docker/api/types/swarm"
-	dockclient "github.com/docker/docker/client"
+	swarmtypes "github.com/moby/moby/api/types/swarm"
+	dockclient "github.com/moby/moby/client"
 )
 
 func TestDashboardVHandler_GetCliError(t *testing.T) {

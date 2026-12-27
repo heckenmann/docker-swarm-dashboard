@@ -7,7 +7,8 @@ import (
 	"sort"
 	"time"
 
-	"github.com/docker/docker/api/types/swarm"
+	"github.com/moby/moby/api/types/swarm"
+	"github.com/moby/moby/client"
 )
 
 // TasksHandlerSimpleTask represents a simplified task structure for the tasks handler response.
@@ -48,19 +49,22 @@ func tasksHandler(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 
 	// Fetch everything once to avoid N+1 queries
-	tasks, err := cli.TaskList(ctx, swarm.TaskListOptions{})
+	tasksResult, err := cli.TaskList(ctx, client.TaskListOptions{})
+	tasks := tasksResult.Items
 	if err != nil {
 		http.Error(w, "Failed to list tasks: "+err.Error(), http.StatusInternalServerError)
 		return
 	}
 
-	services, err := cli.ServiceList(ctx, swarm.ServiceListOptions{})
+	servicesResult, err := cli.ServiceList(ctx, client.ServiceListOptions{})
+	services := servicesResult.Items
 	if err != nil {
 		http.Error(w, "Failed to list services: "+err.Error(), http.StatusInternalServerError)
 		return
 	}
 
-	nodes, err := cli.NodeList(ctx, swarm.NodeListOptions{})
+	nodesResult, err := cli.NodeList(ctx, client.NodeListOptions{})
+	nodes := nodesResult.Items
 	if err != nil {
 		http.Error(w, "Failed to list nodes: "+err.Error(), http.StatusInternalServerError)
 		return

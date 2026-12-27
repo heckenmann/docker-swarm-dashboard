@@ -9,9 +9,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/docker/docker/api/types/network"
-	"github.com/docker/docker/client"
 	"github.com/gorilla/mux"
+	"github.com/moby/moby/api/types/network"
+	"github.com/moby/moby/client"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
@@ -31,6 +31,8 @@ func TestNetworkInventory(t *testing.T) {
 			_, _ = w.Write([]byte(`[{"Id":"shared","Name":"demo_shared","Driver":"overlay","Scope":"swarm","Attachable":true,"Labels":{"com.docker.stack.namespace":"demo","password":"private-label"},"Options":{"encrypted":"","password":"private-option"},"IPAM":{"Config":[{"Subnet":"10.0.0.0/24","Gateway":"10.0.0.1"}]}},{"Id":"ingress","Name":"ingress","Driver":"overlay","Scope":"swarm","Ingress":true},{"Id":"local","Name":"bridge","Driver":"bridge","Scope":"local"}]`))
 		case strings.HasSuffix(r.URL.Path, "/services"):
 			_, _ = w.Write([]byte(`[{"ID":"s1","Spec":{"Name":"web","Labels":{"com.docker.stack.namespace":"demo"},"TaskTemplate":{"Networks":[{"Target":"shared","Aliases":["api"]},{"Target":"gone"}]},"EndpointSpec":{"Mode":"vip","Ports":[{"PublishedPort":8080,"TargetPort":80}]}},"Endpoint":{"Ports":[{"PublishedPort":9090,"TargetPort":80}],"VirtualIPs":[{"NetworkID":"shared","Addr":"10.0.0.2/24"},{"NetworkID":"ingress","Addr":"10.1.0.2/24"}]}},{"ID":"s2","Spec":{"Name":"worker","Networks":[{"Target":"shared"}],"EndpointSpec":{"Mode":"dnsrr"}}}]`))
+		case strings.HasSuffix(r.URL.Path, "/services/s2"):
+			_, _ = w.Write([]byte(`{"ID":"s2","Spec":{"Name":"worker","Networks":[{"Target":"shared"}]}}`))
 		case strings.HasSuffix(r.URL.Path, "/networks/shared"):
 			inspectCalls++
 			if r.URL.Query().Get("verbose") != "true" {
@@ -62,7 +64,7 @@ func TestNetworkInventory(t *testing.T) {
 				t.Error("missing reference not marked")
 			}
 		}
-		if len(shared.Services) != 2 || shared.Services[0].Aliases[0] != "api" || shared.Services[0].VirtualIPs[0] != "10.0.0.2/24" || shared.Services[1].EndpointMode != "dnsrr" || shared.Services[0].Ports[0].PublishedPort != 9090 || shared.Network.IPAM.Config[0].Gateway != "10.0.0.1" {
+		if len(shared.Services) != 2 || shared.Services[0].Aliases[0] != "api" || shared.Services[0].VirtualIPs[0] != "10.0.0.2/24" || shared.Services[1].EndpointMode != "dnsrr" || shared.Services[0].Ports[0].PublishedPort != 9090 || shared.Network.IPAM.Config[0].Gateway.String() != "10.0.0.1" {
 			t.Fatalf("attachments: %+v", shared)
 		}
 		raw, _ := json.Marshal(inv)
@@ -215,5 +217,37 @@ func TestNetworkOptionMasking(t *testing.T) {
 				t.Fatal("source mutated")
 			}
 		}
+	}
+}
+
+func TestNetworkInventoryDoesNotInspectUnattachedServiceOnModernAPI(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		switch r.URL.Path {
+		case "/v1.44/networks":
+			_, _ = w.Write([]byte(`[]`))
+		case "/v1.44/services":
+			_, _ = w.Write([]byte(`[{"ID":"unattached","Spec":{"Name":"unattached"}}]`))
+		default:
+			t.Errorf("unexpected request %s %s", r.Method, r.URL.Path)
+			http.NotFound(w, r)
+		}
+	}))
+	t.Cleanup(server.Close)
+	cli, err := client.New(client.WithHost(server.URL), client.WithAPIVersion("1.44"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	SetCli(cli)
+	t.Cleanup(func() {
+		ResetCli()
+		if err := cli.Close(); err != nil {
+			t.Error(err)
+		}
+	})
+
+	result, err := queryNetworkInventory(t.Context(), networkFilter{})
+	if err != nil || len(result.Networks) != 0 {
+		t.Fatalf("unexpected network inventory: %+v, %v", result, err)
 	}
 }

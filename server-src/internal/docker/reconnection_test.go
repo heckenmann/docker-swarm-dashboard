@@ -10,6 +10,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/moby/moby/client"
 )
 
 // Exercise the shared, unmodified SDK client against a socket that disappears
@@ -79,12 +81,12 @@ func TestClientRecoversAfterSocketOutage(t *testing.T) {
 			defer cancel()
 			if initiallyAvailable {
 				server := start()
-				if _, err := cli.Info(ctx); err != nil {
+				if _, err := cli.Info(ctx, client.InfoOptions{}); err != nil {
 					t.Fatal(err)
 				}
 				server.Close()
 			}
-			if _, err := cli.Info(ctx); err == nil {
+			if _, err := cli.Info(ctx, client.InfoOptions{}); err == nil {
 				t.Fatal("expected a connection error while the socket is unavailable")
 			}
 			start()
@@ -95,12 +97,12 @@ func TestClientRecoversAfterSocketOutage(t *testing.T) {
 			if shared != cli {
 				t.Fatal("recovery must use the original cached client")
 			}
-			info, err := shared.Info(ctx)
+			info, err := shared.Info(ctx, client.InfoOptions{})
 			if err != nil {
 				t.Fatalf("client did not recover: %v", err)
 			}
-			if info.ID != "recovered-daemon" {
-				t.Fatalf("unexpected recovered response: %q", info.ID)
+			if info.Info.ID != "recovered-daemon" {
+				t.Fatalf("unexpected recovered response: %q", info.Info.ID)
 			}
 		})
 	}

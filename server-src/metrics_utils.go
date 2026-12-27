@@ -5,11 +5,9 @@ import (
 	"fmt"
 	"net/http"
 	"os"
-	"strings"
 
-	"github.com/docker/docker/api/types/filters"
-	"github.com/docker/docker/api/types/swarm"
-	"github.com/docker/docker/client"
+	"github.com/moby/moby/api/types/swarm"
+	"github.com/moby/moby/client"
 )
 
 var (
@@ -52,7 +50,8 @@ func loadMetricsLabelsFromEnv() {
 
 // findNodeExporterService discovers the node-exporter service by label
 func findNodeExporterService(ctx context.Context, cli *client.Client) (*swarm.Service, error) {
-	services, err := cli.ServiceList(ctx, swarm.ServiceListOptions{})
+	servicesResult, err := cli.ServiceList(ctx, client.ServiceListOptions{})
+	services := servicesResult.Items
 	if err != nil {
 		return nil, err
 	}
@@ -69,7 +68,8 @@ func findNodeExporterService(ctx context.Context, cli *client.Client) (*swarm.Se
 
 // findCAdvisorService discovers the cadvisor service by label
 func findCAdvisorService(ctx context.Context, cli *client.Client) (*swarm.Service, error) {
-	services, err := cli.ServiceList(ctx, swarm.ServiceListOptions{})
+	servicesResult, err := cli.ServiceList(ctx, client.ServiceListOptions{})
+	services := servicesResult.Items
 	if err != nil {
 		return nil, err
 	}
@@ -92,13 +92,17 @@ func getDashboardNetworks(ctx context.Context, cli *client.Client) map[string]bo
 		return networks
 	}
 
-	container, err := cli.ContainerInspect(ctx, hostname)
+	result, err := cli.ContainerInspect(ctx, hostname, client.ContainerInspectOptions{})
+	container := result.Container
 	if err != nil {
 		// If we can't inspect the container, we might not be in a container or lack permissions.
 		// We'll return an empty map which will cause the endpoint resolver to fall back to the first IP.
 		return networks
 	}
 
+	if container.NetworkSettings == nil {
+		return networks
+	}
 	for _, net := range container.NetworkSettings.Networks {
 		networks[net.NetworkID] = true
 	}
@@ -145,13 +149,14 @@ func resolveServiceEndpoint(ctx context.Context, cli *client.Client, service *sw
 		return metricsEndpointURL(service.Spec.Name, port), nil
 	}
 
-	f := filters.NewArgs()
+	f := make(client.Filters)
 	f.Add("service", serviceID)
 	if nodeID != "" {
 		f.Add("node", nodeID)
 	}
 
-	tasks, err := cli.TaskList(ctx, swarm.TaskListOptions{Filters: f})
+	tasksResult, err := cli.TaskList(ctx, client.TaskListOptions{Filters: f})
+	tasks := tasksResult.Items
 	if err != nil {
 		if ctx.Err() != nil {
 			return "", ctx.Err()
@@ -174,11 +179,8 @@ func resolveServiceEndpoint(ctx context.Context, cli *client.Client, service *sw
 			continue
 		}
 		for _, na := range t.NetworksAttachments {
-			if len(na.Addresses) > 0 {
-				addr := na.Addresses[0]
-				if strings.Contains(addr, "/") {
-					addr = strings.SplitN(addr, "/", 2)[0]
-				}
+			if len(na.Addresses) > 0 && na.Addresses[0].IsValid() {
+				addr := na.Addresses[0].Addr().String()
 
 				// If this network is shared with the dashboard, use it immediately
 				if dashboardNets[na.Network.ID] {

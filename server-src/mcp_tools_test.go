@@ -7,13 +7,14 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"net/netip"
 	"net/url"
 	"strconv"
 	"strings"
 	"testing"
 	"time"
 
-	"github.com/docker/docker/api/types/swarm"
+	"github.com/moby/moby/api/types/swarm"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
@@ -56,7 +57,7 @@ container_spec_memory_limit_bytes{id="/docker/container1",name="web.1.task1",con
 		}
 		tasks = append(tasks, swarm.Task{ID: id, ServiceID: service.ID, NodeID: "node1", Spec: service.Spec.TaskTemplate,
 			Status:              swarm.TaskStatus{State: swarm.TaskStateRunning, ContainerStatus: &swarm.ContainerStatus{PID: 1}},
-			NetworksAttachments: []swarm.NetworkAttachment{{Addresses: []string{u.Hostname() + "/32"}}},
+			NetworksAttachments: []swarm.NetworkAttachment{{Addresses: []netip.Prefix{netip.MustParsePrefix(u.Hostname() + "/32")}}},
 		})
 	}
 	logOptions := make(chan url.Values, 16)
@@ -223,8 +224,12 @@ func TestMCPTools_RepresentativeDataAndDiscovery(t *testing.T) {
 				}
 				options := <-logOptions
 				for key, expected := range map[string]string{"tail": "all", "follow": "", "stdout": "1", "stderr": "", "timestamps": "1", "details": "1"} {
-					if options.Get(key) != expected {
-						t.Errorf("log option %s=%q, expected %q", key, options.Get(key), expected)
+					actual := options.Get(key)
+					if key == "tail" && actual == "" {
+						actual = "all" // Docker uses this default if the SDK omits the parameter.
+					}
+					if actual != expected {
+						t.Errorf("log option %s=%q, expected %q", key, actual, expected)
 					}
 				}
 				since, err := strconv.ParseInt(options.Get("since"), 10, 64)

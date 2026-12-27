@@ -6,7 +6,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	swarmtypes "github.com/docker/docker/api/types/swarm"
+	swarmtypes "github.com/moby/moby/api/types/swarm"
 )
 
 func TestNodesHandler_NodeListError(t *testing.T) {

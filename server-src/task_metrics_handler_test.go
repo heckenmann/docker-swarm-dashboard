@@ -5,13 +5,14 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"net/netip"
 	"net/url"
 	"strings"
 	"testing"
 
-	"github.com/docker/docker/api/types/swarm"
-	dockclient "github.com/docker/docker/client"
 	"github.com/gorilla/mux"
+	"github.com/moby/moby/api/types/swarm"
+	dockclient "github.com/moby/moby/client"
 )
 
 // Focused tests for taskmetricshandler
@@ -165,7 +166,7 @@ container_spec_memory_limit_bytes{id="/docker/abc123",container_label_com_docker
 		ServiceID:           "s-cadvisor",
 		NodeID:              "node-test-1",
 		Status:              swarm.TaskStatus{State: swarm.TaskStateRunning},
-		NetworksAttachments: []swarm.NetworkAttachment{{Addresses: []string{host + "/32"}}},
+		NetworksAttachments: []swarm.NetworkAttachment{{Addresses: []netip.Prefix{netip.MustParsePrefix(host + "/32")}}},
 	}}
 
 	bTask, _ := json.Marshal(task)
@@ -326,7 +327,7 @@ func TestTaskMetricsHandler_ParseMetricsError(t *testing.T) {
 		ServiceID:           "s-cadvisor",
 		NodeID:              "node-1",
 		Status:              swarm.TaskStatus{State: swarm.TaskStateRunning},
-		NetworksAttachments: []swarm.NetworkAttachment{{Addresses: []string{host + "/32"}}},
+		NetworksAttachments: []swarm.NetworkAttachment{{Addresses: []netip.Prefix{netip.MustParsePrefix(host + "/32")}}},
 	}}
 
 	bTask, _ := json.Marshal(task)
@@ -548,7 +549,7 @@ func TestTaskMetricsHandler_FetchMetricsError(t *testing.T) {
 		ServiceID:           "s-cadvisor",
 		NodeID:              "node-1",
 		Status:              swarm.TaskStatus{State: swarm.TaskStateRunning},
-		NetworksAttachments: []swarm.NetworkAttachment{{Addresses: []string{host + "/32"}}},
+		NetworksAttachments: []swarm.NetworkAttachment{{Addresses: []netip.Prefix{netip.MustParsePrefix(host + "/32")}}},
 	}}
 	bTask, _ := json.Marshal(task)
 	bServices, _ := json.Marshal([]swarm.Service{cadvisorSvc})
