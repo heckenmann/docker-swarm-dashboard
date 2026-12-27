@@ -618,6 +618,14 @@ app.get('/ui/services/:id', (req, res) => {
   res.status(404).json({ error: 'service not found' })
 })
 
+// These live fixtures must keep returning JSON when a browser revalidates them.
+// TinyHTTP's res.json now generates ETags and can return a bodyless 304.
+function sendUncachedFixture(res, body) {
+  res.setHeader('Cache-Control', 'no-store')
+  res.setHeader('Content-Type', 'application/json')
+  res.end(JSON.stringify(body, null, 2))
+}
+
 app.get('/docker/services/:id', (req, res) => {
   const id = req.params.id
   const service = findResource(db.data?.services, id)
@@ -626,7 +634,7 @@ app.get('/docker/services/:id', (req, res) => {
       const node = findResource(db.data?.nodes, t.NodeID)
       return Object.assign({}, t, { Node: node || null })
     })
-    res.json({ service, tasks })
+    sendUncachedFixture(res, { service, tasks })
     return
   }
 
@@ -636,7 +644,7 @@ app.get('/docker/services/:id', (req, res) => {
     const svcId = tasksOnNode[0].ServiceID
     const svc = (db.data?.services || []).find((s) => String(s.ID) === String(svcId)) || null
     const tasks = (db.data?.tasks || []).filter((t) => String(t.ServiceID) === String(svcId))
-    res.json({ service: svc, tasks })
+    sendUncachedFixture(res, { service: svc, tasks })
     return
   }
 
@@ -650,7 +658,7 @@ app.get('/docker/services/:id', (req, res) => {
   })
   if (svcByName) {
     const tasks = (db.data?.tasks || []).filter((t) => String(t.ServiceID) === String(svcByName.ID))
-    res.json({ service: svcByName, tasks })
+    sendUncachedFixture(res, { service: svcByName, tasks })
     return
   }
 
@@ -669,7 +677,7 @@ app.get('/ui/timeline', (req, res) => {
 
 app.get('/ui/dashboard-settings', (req, res) => {
   const resources = db.data?.['dashboard-settings'] || []
-  res.json(resources)
+  sendUncachedFixture(res, resources)
 })
 
 app.get('/ui/version', (req, res) => {
