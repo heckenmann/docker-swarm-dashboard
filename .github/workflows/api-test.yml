@@ -47,12 +47,45 @@ jobs:
         run: go build -o docker-swarm-dashboard
         working-directory: ${{ env.WORKING_DIRECTORY }}
 
-      - name: Start application
-        run: ./docker-swarm-dashboard & sleep 3
+      - name: Start application and wait for health endpoint
         working-directory: ${{ env.WORKING_DIRECTORY }}
+        shell: bash
+        env:
+          API_READINESS_TIMEOUT_SECONDS: "60"
+        run: |
+          log=$(mktemp)
+          ./docker-swarm-dashboard > "$log" 2>&1 &
+          pid=$!
+          cleanup() {
+            local result=$?
+            # This smoke test owns only this short-lived child.
+            kill -KILL "$pid" 2>/dev/null || true
+            wait "$pid" 2>/dev/null || true
+            if (( result != 0 )); then tail -c 16384 -- "$log" >&2; fi
+            rm -f -- "$log"
+          }
+          trap cleanup EXIT
+          trap 'exit 130' INT
+          trap 'exit 143' TERM
 
-      - name: Test health endpoint
-        run: curl -sSf http://127.0.0.1:${{ env.DSD_HTTP_PORT }}/health | grep -q 'OK'
+          deadline=$((SECONDS + API_READINESS_TIMEOUT_SECONDS))
+          while kill -0 "$pid" 2>/dev/null && (( (remaining = deadline - SECONDS) > 0 )); do
+            # Append the status so Bash cannot strip trailing newlines from the response body.
+            if response=$(curl -q -s --noproxy '*' --max-filesize 2 \
+                --max-time "$((remaining < 2 ? remaining : 2))" --write-out '%{http_code}' \
+                "http://127.0.0.1:${DSD_HTTP_PORT}/health") &&
+               [[ $response == OK2[0-9][0-9] ]] && kill -0 "$pid" 2>/dev/null; then
+              echo "API is ready."
+              exit 0
+            fi
+            sleep 0.2
+          done
 
-      - name: Stop application
-        run: pkill docker-swarm-dashboard || true
+          if kill -0 "$pid" 2>/dev/null; then
+            echo "API did not return HTTP 2xx with body OK within ${API_READINESS_TIMEOUT_SECONDS}s." >&2
+          else
+            status=0
+            wait "$pid" || status=$?
+            echo "Application exited before becoming ready (exit code $status)." >&2
+          fi
+          exit 1
