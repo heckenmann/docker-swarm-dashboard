@@ -15,8 +15,9 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/docker/docker/api/types/swarm"
 	"github.com/gorilla/mux"
+	"github.com/moby/moby/api/types/swarm"
+	"github.com/moby/moby/client"
 )
 
 // List projections never include payloads. Detail content uses independent
@@ -73,7 +74,8 @@ func queryResourceInventory(ctx context.Context, kind string, filter resourceFil
 	}
 	switch kind {
 	case "configs":
-		configs, err := cli.ConfigList(ctx, swarm.ConfigListOptions{})
+		configsResult, err := cli.ConfigList(ctx, client.ConfigListOptions{})
+		configs := configsResult.Items
 		if err != nil {
 			return result, errors.New("failed to list configs")
 		}
@@ -81,7 +83,8 @@ func queryResourceInventory(ctx context.Context, kind string, filter resourceFil
 			add(config.ID, config.Meta, config.Spec.Annotations)
 		}
 	case "secrets":
-		secrets, err := cli.SecretList(ctx, swarm.SecretListOptions{})
+		secretsResult, err := cli.SecretList(ctx, client.SecretListOptions{})
+		secrets := secretsResult.Items
 		if err != nil {
 			return result, errors.New("failed to list secrets")
 		}
@@ -91,7 +94,8 @@ func queryResourceInventory(ctx context.Context, kind string, filter resourceFil
 	default:
 		return result, errors.New("unknown resource kind")
 	}
-	services, err := cli.ServiceList(ctx, swarm.ServiceListOptions{})
+	servicesResult, err := cli.ServiceList(ctx, client.ServiceListOptions{})
+	services := servicesResult.Items
 	result.UsageKnown = err == nil
 	if err != nil {
 		result.Message = "Service inventory unavailable; resource usage is unknown."
@@ -244,7 +248,8 @@ func queryConfigContent(ctx context.Context, resource resourceMetadata) resource
 	if err != nil {
 		return resourceContent{Status: "unavailable", Message: "Docker client unavailable."}
 	}
-	config, _, err := cli.ConfigInspectWithRaw(ctx, resource.ID)
+	result, err := cli.ConfigInspect(ctx, resource.ID, client.ConfigInspectOptions{})
+	config := result.Config
 	if err != nil {
 		return resourceContent{Status: "unavailable", Message: "Unable to retrieve config content from Docker."}
 	}

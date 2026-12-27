@@ -7,9 +7,9 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/docker/docker/api/types/container"
-	"github.com/docker/docker/api/types/swarm"
 	masker "github.com/ggwhite/go-masker/v3"
+	"github.com/moby/moby/api/types/container"
+	"github.com/moby/moby/api/types/swarm"
 )
 
 const maskEnvEnv = "DSD_MASK_ENV"

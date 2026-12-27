@@ -6,8 +6,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/docker/docker/api/types/filters"
-	"github.com/docker/docker/api/types/swarm"
+	"github.com/moby/moby/api/types/swarm"
+	"github.com/moby/moby/client"
 )
 
 func queryServiceMetrics(ctx context.Context, identifier string) serviceMetricsResponse {
@@ -33,9 +33,10 @@ func queryServiceMetrics(ctx context.Context, identifier string) serviceMetricsR
 		return serviceMetricsResponse{Available: false, Message: &msg}
 	}
 
-	taskFilters := filters.NewArgs()
+	taskFilters := make(client.Filters)
 	taskFilters.Add("service", service.ID)
-	tasks, err := cli.TaskList(ctx, swarm.TaskListOptions{Filters: taskFilters})
+	tasksResult, err := cli.TaskList(ctx, client.TaskListOptions{Filters: taskFilters})
+	tasks := tasksResult.Items
 	if err != nil {
 		errMsg := "Error fetching service tasks: " + err.Error()
 		return serviceMetricsResponse{Available: false, Error: &errMsg}
@@ -173,7 +174,8 @@ func queryClusterMetricsSnapshot(ctx context.Context) clusterMetricsResponse {
 		return clusterMetricsResponse{Available: false, Error: &errMsg}
 	}
 
-	nodes, err := cli.NodeList(ctx, swarm.NodeListOptions{})
+	nodesResult, err := cli.NodeList(ctx, client.NodeListOptions{})
+	nodes := nodesResult.Items
 	if err != nil {
 		errMsg := "Error listing nodes: " + err.Error()
 		return clusterMetricsResponse{Available: false, Error: &errMsg}
@@ -188,10 +190,11 @@ func queryClusterMetricsSnapshot(ctx context.Context) clusterMetricsResponse {
 		return clusterMetricsResponse{Available: false, Message: &msg}
 	}
 
-	taskFilters := filters.NewArgs()
+	taskFilters := make(client.Filters)
 	taskFilters.Add("service", service.ID)
 	taskFilters.Add("desired-state", string(swarm.TaskStateRunning))
-	tasks, err := cli.TaskList(ctx, swarm.TaskListOptions{Filters: taskFilters})
+	tasksResult, err := cli.TaskList(ctx, client.TaskListOptions{Filters: taskFilters})
+	tasks := tasksResult.Items
 	if err != nil {
 		errMsg := "Error listing tasks: " + err.Error()
 		return clusterMetricsResponse{Available: false, Error: &errMsg}
@@ -319,7 +322,8 @@ func queryTaskMetrics(ctx context.Context, identifier string) taskMetricsRespons
 		return taskMetricsResponse{Available: false, Error: &errMsg}
 	}
 
-	task, _, err := cli.TaskInspectWithRaw(ctx, identifier)
+	result, err := cli.TaskInspect(ctx, identifier, client.TaskInspectOptions{})
+	task := result.Task
 	if err != nil {
 		errMsg := fmt.Sprintf("Failed to inspect task: %v", err)
 		return taskMetricsResponse{Available: false, Error: &errMsg}
@@ -356,10 +360,10 @@ func queryTaskMetrics(ctx context.Context, identifier string) taskMetricsRespons
 
 	serviceName := ""
 	if task.ServiceID != "" {
-		serviceFilters := filters.NewArgs()
+		serviceFilters := make(client.Filters)
 		serviceFilters.Add("id", task.ServiceID)
-		if services, serviceErr := cli.ServiceList(ctx, swarm.ServiceListOptions{Filters: serviceFilters}); serviceErr == nil && len(services) > 0 {
-			serviceName = services[0].Spec.Name
+		if services, serviceErr := cli.ServiceList(ctx, client.ServiceListOptions{Filters: serviceFilters}); serviceErr == nil && len(services.Items) > 0 {
+			serviceName = services.Items[0].Spec.Name
 		}
 	}
 	serviceMetrics, err := parseCAdvisorMetrics(metricsText, task.ServiceID, serviceName)

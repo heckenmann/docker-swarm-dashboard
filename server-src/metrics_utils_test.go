@@ -6,11 +6,12 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"net/netip"
 	"os"
 	"strings"
 	"testing"
 
-	"github.com/docker/docker/api/types/swarm"
+	"github.com/moby/moby/api/types/swarm"
 )
 
 func TestGetDashboardNetworks_HostnameError(t *testing.T) {
@@ -75,7 +76,7 @@ func TestResolveServiceEndpoint(t *testing.T) {
 					NetworksAttachments: []swarm.NetworkAttachment{
 						{
 							Network:   swarm.Network{ID: "net1"},
-							Addresses: []string{"10.0.0.1/24"},
+							Addresses: []netip.Prefix{netip.MustParsePrefix("10.0.0.1/24")},
 						},
 					},
 					NodeID: "node1",

@@ -11,13 +11,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/docker/docker/api/types/container"
-	"github.com/docker/docker/client"
-	"github.com/docker/docker/pkg/stdcopy"
+	"github.com/moby/moby/api/pkg/stdcopy"
+	"github.com/moby/moby/client"
 )
 
 // openServiceLogStream is shared by the WebSocket viewer and finite MCP queries.
-func openServiceLogStream(ctx context.Context, cli *client.Client, serviceID string, options container.LogsOptions) (io.ReadCloser, error) {
+func openServiceLogStream(ctx context.Context, cli *client.Client, serviceID string, options client.ServiceLogsOptions) (io.ReadCloser, error) {
 	options.Since = normalizeSince(options.Since)
 	return cli.ServiceLogs(ctx, serviceID, options)
 }

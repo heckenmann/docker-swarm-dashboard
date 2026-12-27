@@ -200,7 +200,12 @@ func TestDockerServiceLogsHandler_TailSemantics(t *testing.T) {
 					t.Fatalf("got %q, want %q", line, want)
 				}
 			}
-			if tail := <-observed; tail != tc.dockerTail {
+			tail := <-observed
+			// Docker defaults to all lines when the SDK omits the tail query parameter.
+			if tail == "" {
+				tail = "all"
+			}
+			if tail != tc.dockerTail {
 				t.Fatalf("Docker tail=%q, want %q", tail, tc.dockerTail)
 			}
 		})

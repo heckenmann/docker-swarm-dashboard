@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	swarmtypes "github.com/docker/docker/api/types/swarm"
+	swarmtypes "github.com/moby/moby/api/types/swarm"
 )
 
 // TestTasksHandler verifies tasksHandler enriches tasks with service and node info.

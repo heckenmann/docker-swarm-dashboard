@@ -9,10 +9,12 @@ import (
 	"strings"
 
 	cerrdefs "github.com/containerd/errdefs"
-	"github.com/docker/docker/api/types/network"
-	"github.com/docker/docker/api/types/swarm"
 	"github.com/ggwhite/go-masker/v3"
 	"github.com/gorilla/mux"
+	"github.com/moby/moby/api/types/network"
+	"github.com/moby/moby/api/types/swarm"
+	"github.com/moby/moby/client"
+	"github.com/moby/moby/client/pkg/versions"
 )
 
 const networkObservation = "Configuration and service specifications do not prove end-to-end connectivity. Endpoints and peers are observations from the queried Docker daemon and may omit remote overlay endpoints. Absent optional fields mean unavailable or not reported, not a healthy connectivity result."
@@ -82,29 +84,31 @@ func maskNetworkOptions(driver string, options map[string]string) map[string]str
 	return masked
 }
 
-// Inventory uses one list and one service query, never per-network inspection.
+// Inventory lists networks and services without per-network inspection.
 func queryNetworkInventory(ctx context.Context, filter networkFilter) (networkInventory, error) {
 	result := networkInventory{Networks: []networkEntry{}, Observation: networkObservation}
 	cli, err := getCli()
 	if err != nil {
 		return result, errors.New("docker client unavailable")
 	}
-	networks, err := cli.NetworkList(ctx, network.ListOptions{})
+	networksResult, err := cli.NetworkList(ctx, client.NetworkListOptions{})
+	networks := networksResult.Items
 	if err != nil {
 		return result, errors.New("failed to list networks")
 	}
-	services, err := cli.ServiceList(ctx, swarm.ServiceListOptions{})
+	servicesResult, err := cli.ServiceList(ctx, client.ServiceListOptions{})
+	services := servicesResult.Items
 	if err != nil {
 		return result, errors.New("failed to list service network attachments")
 	}
 	entries := map[string]*networkEntry{}
 	for _, n := range networks {
-		entries[n.ID] = &networkEntry{Network: sanitizeNetwork(n), Services: []networkService{}}
+		entries[n.ID] = &networkEntry{Network: sanitizeNetwork(network.Inspect{Network: n.Network}), Services: []networkService{}}
 	}
 	for _, s := range services {
 		refs := s.Spec.TaskTemplate.Networks
-		if len(refs) == 0 {
-			refs = s.Spec.Networks //nolint:staticcheck // Docker API versions before v1.44 use service-level network attachments.
+		if len(refs) == 0 && versions.LessThan(cli.ClientVersion(), "1.44") {
+			refs = legacyNetworkAttachments(ctx, cli, s.ID)
 		}
 		attached := map[string]*networkService{}
 		add := func(id string) *networkService {
@@ -112,7 +116,7 @@ func queryNetworkInventory(ctx context.Context, filter networkFilter) (networkIn
 				return c
 			}
 			if entries[id] == nil {
-				entries[id] = &networkEntry{Network: networkMetadata{Inspect: network.Inspect{ID: id}}, Missing: true, Services: []networkService{}}
+				entries[id] = &networkEntry{Network: networkMetadata{Inspect: network.Inspect{Network: network.Network{ID: id}}}, Missing: true, Services: []networkService{}}
 			}
 			c := &networkService{ID: s.ID, Name: s.Spec.Name, Stack: s.Spec.Labels["com.docker.stack.namespace"], Aliases: []string{}, VirtualIPs: []string{}, Ports: []swarm.PortConfig{}}
 			c.EndpointMode = string(s.Endpoint.Spec.Mode)
@@ -135,7 +139,9 @@ func queryNetworkInventory(ctx context.Context, filter networkFilter) (networkIn
 		}
 		for _, vip := range s.Endpoint.VirtualIPs {
 			c := add(vip.NetworkID)
-			c.VirtualIPs = append(c.VirtualIPs, vip.Addr)
+			if vip.Addr.IsValid() {
+				c.VirtualIPs = append(c.VirtualIPs, vip.Addr.String())
+			}
 		}
 		for id, c := range attached {
 			entries[id].Services = append(entries[id].Services, *c)
@@ -170,6 +176,27 @@ func queryNetworkInventory(ctx context.Context, filter networkFilter) (networkIn
 	return result, nil
 }
 
+// API versions older than 1.44 can return legacy service-level networks. The
+// supported SDK no longer decodes that field, so inspect only legacy services
+// with no task-template attachments and decode just the old field.
+func legacyNetworkAttachments(ctx context.Context, cli *client.Client, serviceID string) []swarm.NetworkAttachmentConfig {
+	result, err := cli.ServiceInspect(ctx, serviceID, client.ServiceInspectOptions{})
+	if err != nil {
+		// A service can disappear after listing. Keep the observations
+		// already returned by the list, including virtual IPs.
+		return nil
+	}
+	var legacy struct {
+		Spec struct {
+			Networks []swarm.NetworkAttachmentConfig
+		}
+	}
+	if err := json.Unmarshal(result.Raw, &legacy); err != nil {
+		return nil
+	}
+	return legacy.Spec.Networks
+}
+
 type networkDetail struct {
 	networkEntry
 	Observation string `json:"observation"`
@@ -192,7 +219,7 @@ func queryNetworkDetail(ctx context.Context, id string) (networkDetail, error) {
 		if err != nil {
 			return result, errors.New("docker client unavailable")
 		}
-		n, err := cli.NetworkInspect(ctx, id, network.InspectOptions{Verbose: true})
+		inspected, err := cli.NetworkInspect(ctx, id, client.NetworkInspectOptions{Verbose: true})
 		if cerrdefs.IsNotFound(err) {
 			result.Missing = true
 			return result, nil
@@ -200,7 +227,7 @@ func queryNetworkDetail(ctx context.Context, id string) (networkDetail, error) {
 		if err != nil {
 			return result, errors.New("failed to inspect network")
 		}
-		result.Network = sanitizeNetwork(n)
+		result.Network = sanitizeNetwork(inspected.Network)
 		return result, nil
 	}
 	return networkDetail{}, errDashboardEntityNotFound

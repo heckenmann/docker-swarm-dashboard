@@ -7,7 +7,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	swarmtypes "github.com/docker/docker/api/types/swarm"
+	swarmtypes "github.com/moby/moby/api/types/swarm"
 )
 
 // TestDockerNodesDetailsHandler_NoMatch verifies the nodes details handler

@@ -6,8 +6,8 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	swarmtypes "github.com/docker/docker/api/types/swarm"
-	dockclient "github.com/docker/docker/client"
+	swarmtypes "github.com/moby/moby/api/types/swarm"
+	dockclient "github.com/moby/moby/client"
 )
 
 func TestDockerNodesHandler_Returns500OnNodeListError(t *testing.T) {
@@ -72,7 +72,7 @@ func TestDockerNodesHandler_Returns500OnError(t *testing.T) {
 	defer server.Close()
 
 	defer ResetCli()
-	c, err := dockclient.NewClientWithOpts(dockclient.WithHost(server.URL), dockclient.WithVersion("1.35"))
+	c, err := dockclient.New(dockclient.WithHost(server.URL), dockclient.WithAPIVersion("1.35"))
 	if err != nil {
 		t.Fatalf("create client: %v", err)
 	}

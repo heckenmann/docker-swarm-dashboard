@@ -13,11 +13,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/docker/docker/api/types/container"
-	"github.com/docker/docker/api/types/swarm"
-
 	"github.com/gorilla/mux"
 	"github.com/gorilla/websocket"
+	"github.com/moby/moby/client"
 )
 
 var (
@@ -189,14 +187,15 @@ func dockerServiceLogsHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	service, _, err := cli.ServiceInspectWithRaw(ctx, opts.serviceID, swarm.ServiceInspectOptions{})
+	result, err := cli.ServiceInspect(ctx, opts.serviceID, client.ServiceInspectOptions{})
+	service := result.Service
 	if err != nil {
 		closeWithError(conn, "Docker service error: "+err.Error())
 		return
 	}
 	tty := service.Spec.TaskTemplate.ContainerSpec != nil && service.Spec.TaskTemplate.ContainerSpec.TTY
 
-	logReader, err := openServiceLogStream(ctx, cli, opts.serviceID, container.LogsOptions{
+	logReader, err := openServiceLogStream(ctx, cli, opts.serviceID, client.ServiceLogsOptions{
 		// Swarm applies this tail to each task's log reader. Requesting N from
 		// each task provides enough candidates for a global newest-N merge.
 		Tail:       opts.tail,

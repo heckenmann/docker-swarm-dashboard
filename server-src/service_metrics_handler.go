@@ -8,9 +8,9 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/docker/docker/api/types/swarm"
-	"github.com/docker/docker/client"
 	"github.com/gorilla/mux"
+	"github.com/moby/moby/api/types/swarm"
+	"github.com/moby/moby/client"
 	dto "github.com/prometheus/client_model/go"
 	"github.com/prometheus/common/expfmt"
 	"github.com/prometheus/common/model"

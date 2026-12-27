@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	swarmtypes "github.com/docker/docker/api/types/swarm"
+	swarmtypes "github.com/moby/moby/api/types/swarm"
 )
 
 // Shared tests for handlers that remained in the legacy monolithic file.

@@ -7,7 +7,8 @@ import (
 	"os"
 	"testing"
 
-	dockclient "github.com/docker/docker/client"
+	dockclient "github.com/moby/moby/client"
+
 	internalversion "heckenmann.de/docker-swarm-dashboard/v2/internal/version"
 )
 
@@ -120,7 +121,7 @@ func TestGetCli_CreatesClient(t *testing.T) {
 
 	// 2. Test that it returns the injected client
 	ResetCli()
-	mockCli, _ := dockclient.NewClientWithOpts(dockclient.WithHost("http://localhost"), dockclient.WithVersion("1.35"))
+	mockCli, _ := dockclient.New(dockclient.WithHost("http://localhost"), dockclient.WithAPIVersion("1.35"))
 	SetCli(mockCli)
 	c, err = getCli()
 	if err != nil {

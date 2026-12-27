@@ -9,9 +9,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/docker/docker/api/types/filters"
-	"github.com/docker/docker/api/types/swarm"
-	"github.com/docker/docker/client"
+	"github.com/moby/moby/api/types/swarm"
+	"github.com/moby/moby/client"
 )
 
 var errDashboardEntityNotFound = errors.New("dashboard entity not found")
@@ -45,7 +44,8 @@ func queryServices(ctx context.Context) ([]swarm.Service, error) {
 	if err != nil {
 		return nil, err
 	}
-	services, err := cli.ServiceList(ctx, swarm.ServiceListOptions{})
+	servicesResult, err := cli.ServiceList(ctx, client.ServiceListOptions{})
+	services := servicesResult.Items
 	if err != nil {
 		return nil, err
 	}
@@ -57,7 +57,8 @@ func queryNodes(ctx context.Context) ([]swarm.Node, error) {
 	if err != nil {
 		return nil, err
 	}
-	return cli.NodeList(ctx, swarm.NodeListOptions{})
+	result, err := cli.NodeList(ctx, client.NodeListOptions{})
+	return result.Items, err
 }
 
 func queryTasks(ctx context.Context, serviceIdentifier, nodeIdentifier string) ([]swarm.Task, error) {
@@ -66,7 +67,7 @@ func queryTasks(ctx context.Context, serviceIdentifier, nodeIdentifier string) (
 		return nil, err
 	}
 
-	taskFilters := filters.NewArgs()
+	taskFilters := make(client.Filters)
 	if serviceIdentifier != "" {
 		service, err := resolveService(ctx, cli, serviceIdentifier)
 		if err != nil {
@@ -82,7 +83,8 @@ func queryTasks(ctx context.Context, serviceIdentifier, nodeIdentifier string) (
 		taskFilters.Add("node", node.ID)
 	}
 
-	tasks, err := cli.TaskList(ctx, swarm.TaskListOptions{Filters: taskFilters})
+	tasksResult, err := cli.TaskList(ctx, client.TaskListOptions{Filters: taskFilters})
+	tasks := tasksResult.Items
 	if err != nil {
 		return nil, err
 	}
@@ -95,9 +97,10 @@ func resolveService(ctx context.Context, cli *client.Client, identifier string) 
 	}
 
 	for _, filterKey := range []string{"id", "name"} {
-		serviceFilters := filters.NewArgs()
+		serviceFilters := make(client.Filters)
 		serviceFilters.Add(filterKey, identifier)
-		services, err := cli.ServiceList(ctx, swarm.ServiceListOptions{Filters: serviceFilters})
+		servicesResult, err := cli.ServiceList(ctx, client.ServiceListOptions{Filters: serviceFilters})
+		services := servicesResult.Items
 		if err != nil {
 			return swarm.Service{}, err
 		}
@@ -120,9 +123,10 @@ func resolveNode(ctx context.Context, cli *client.Client, identifier string) (sw
 	}
 
 	for _, filterKey := range []string{"id", "name"} {
-		nodeFilters := filters.NewArgs()
+		nodeFilters := make(client.Filters)
 		nodeFilters.Add(filterKey, identifier)
-		nodes, err := cli.NodeList(ctx, swarm.NodeListOptions{Filters: nodeFilters})
+		nodesResult, err := cli.NodeList(ctx, client.NodeListOptions{Filters: nodeFilters})
+		nodes := nodesResult.Items
 		if err != nil {
 			return swarm.Node{}, err
 		}
@@ -144,9 +148,10 @@ func resolveTask(ctx context.Context, cli *client.Client, identifier string) (sw
 		return swarm.Task{}, fmt.Errorf("%w: empty task identifier", errDashboardEntityNotFound)
 	}
 
-	taskFilters := filters.NewArgs()
+	taskFilters := make(client.Filters)
 	taskFilters.Add("id", identifier)
-	tasks, err := cli.TaskList(ctx, swarm.TaskListOptions{Filters: taskFilters})
+	tasksResult, err := cli.TaskList(ctx, client.TaskListOptions{Filters: taskFilters})
+	tasks := tasksResult.Items
 	if err != nil {
 		return swarm.Task{}, err
 	}
@@ -172,9 +177,10 @@ func queryServiceDetails(ctx context.Context, identifier string) (map[string]any
 		return nil, err
 	}
 
-	taskFilters := filters.NewArgs()
+	taskFilters := make(client.Filters)
 	taskFilters.Add("service", service.ID)
-	tasks, err := cli.TaskList(ctx, swarm.TaskListOptions{Filters: taskFilters})
+	tasksResult, err := cli.TaskList(ctx, client.TaskListOptions{Filters: taskFilters})
+	tasks := tasksResult.Items
 	if err != nil {
 		tasks = nil
 	}
@@ -189,9 +195,10 @@ func queryServiceDetails(ctx context.Context, identifier string) (map[string]any
 			return nil, err
 		}
 
-		nodeFilters := filters.NewArgs()
+		nodeFilters := make(client.Filters)
 		nodeFilters.Add("id", task.NodeID)
-		nodes, nodeErr := cli.NodeList(ctx, swarm.NodeListOptions{Filters: nodeFilters})
+		nodesResult, nodeErr := cli.NodeList(ctx, client.NodeListOptions{Filters: nodeFilters})
+		nodes := nodesResult.Items
 		if nodeErr == nil && len(nodes) > 0 {
 			taskMap["Node"] = nodes[0]
 		} else {
@@ -216,9 +223,10 @@ func queryNodeDetails(ctx context.Context, identifier string) (map[string]any, e
 		return nil, err
 	}
 
-	taskFilters := filters.NewArgs()
+	taskFilters := make(client.Filters)
 	taskFilters.Add("node", node.ID)
-	tasks, err := cli.TaskList(ctx, swarm.TaskListOptions{Filters: taskFilters})
+	tasksResult, err := cli.TaskList(ctx, client.TaskListOptions{Filters: taskFilters})
+	tasks := tasksResult.Items
 	if err != nil {
 		tasks = nil
 	}
@@ -233,9 +241,10 @@ func queryNodeDetails(ctx context.Context, identifier string) (map[string]any, e
 			return nil, err
 		}
 
-		serviceFilters := filters.NewArgs()
+		serviceFilters := make(client.Filters)
 		serviceFilters.Add("id", task.ServiceID)
-		services, serviceErr := cli.ServiceList(ctx, swarm.ServiceListOptions{Filters: serviceFilters})
+		servicesResult, serviceErr := cli.ServiceList(ctx, client.ServiceListOptions{Filters: serviceFilters})
+		services := servicesResult.Items
 		if serviceErr == nil && len(services) > 0 {
 			taskMap["Service"] = maskServiceEnv(services[0])
 		} else {
@@ -266,9 +275,10 @@ func queryTaskDetails(ctx context.Context, identifier string) (map[string]any, e
 	}
 
 	if task.NodeID != "" {
-		nodeFilters := filters.NewArgs()
+		nodeFilters := make(client.Filters)
 		nodeFilters.Add("id", task.NodeID)
-		nodes, nodeErr := cli.NodeList(ctx, swarm.NodeListOptions{Filters: nodeFilters})
+		nodesResult, nodeErr := cli.NodeList(ctx, client.NodeListOptions{Filters: nodeFilters})
+		nodes := nodesResult.Items
 		if nodeErr == nil && len(nodes) > 0 {
 			nodeName := nodes[0].Description.Hostname
 			if nodeName == "" {
@@ -279,9 +289,10 @@ func queryTaskDetails(ctx context.Context, identifier string) (map[string]any, e
 	}
 
 	if task.ServiceID != "" {
-		serviceFilters := filters.NewArgs()
+		serviceFilters := make(client.Filters)
 		serviceFilters.Add("id", task.ServiceID)
-		services, serviceErr := cli.ServiceList(ctx, swarm.ServiceListOptions{Filters: serviceFilters})
+		servicesResult, serviceErr := cli.ServiceList(ctx, client.ServiceListOptions{Filters: serviceFilters})
+		services := servicesResult.Items
 		if serviceErr == nil && len(services) > 0 {
 			taskMap["ServiceName"] = services[0].Spec.Name
 		}
@@ -295,7 +306,8 @@ func queryStacks(ctx context.Context) ([]StacksHandlerSimpleStack, error) {
 	if err != nil {
 		return nil, err
 	}
-	services, err := cli.ServiceList(ctx, swarm.ServiceListOptions{})
+	servicesResult, err := cli.ServiceList(ctx, client.ServiceListOptions{})
+	services := servicesResult.Items
 	if err != nil {
 		return nil, err
 	}
@@ -341,7 +353,8 @@ func queryPublishedPorts(ctx context.Context) ([]PortsHandlerSimplePort, error) 
 	if err != nil {
 		return nil, err
 	}
-	services, err := cli.ServiceList(ctx, swarm.ServiceListOptions{})
+	servicesResult, err := cli.ServiceList(ctx, client.ServiceListOptions{})
+	services := servicesResult.Items
 	if err != nil {
 		return nil, err
 	}
@@ -374,11 +387,13 @@ func queryTimeline(ctx context.Context) ([]TimelineHandlerSimpleTask, error) {
 	if err != nil {
 		return nil, err
 	}
-	tasks, err := cli.TaskList(ctx, swarm.TaskListOptions{})
+	tasksResult, err := cli.TaskList(ctx, client.TaskListOptions{})
+	tasks := tasksResult.Items
 	if err != nil {
 		return nil, err
 	}
-	services, err := cli.ServiceList(ctx, swarm.ServiceListOptions{})
+	servicesResult, err := cli.ServiceList(ctx, client.ServiceListOptions{})
+	services := servicesResult.Items
 	if err != nil {
 		return nil, err
 	}
@@ -425,15 +440,18 @@ func queryDashboardH(ctx context.Context) (DashboardH, error) {
 	if err != nil {
 		return result, err
 	}
-	services, err := cli.ServiceList(ctx, swarm.ServiceListOptions{})
+	servicesResult, err := cli.ServiceList(ctx, client.ServiceListOptions{})
+	services := servicesResult.Items
 	if err != nil {
 		return result, err
 	}
-	nodes, err := cli.NodeList(ctx, swarm.NodeListOptions{})
+	nodesResult, err := cli.NodeList(ctx, client.NodeListOptions{})
+	nodes := nodesResult.Items
 	if err != nil {
 		return result, err
 	}
-	tasks, err := cli.TaskList(ctx, swarm.TaskListOptions{})
+	tasksResult, err := cli.TaskList(ctx, client.TaskListOptions{})
+	tasks := tasksResult.Items
 	if err != nil {
 		return result, err
 	}
@@ -487,15 +505,18 @@ func queryDashboardV(ctx context.Context) (DashboardV, error) {
 	if err != nil {
 		return result, err
 	}
-	nodes, err := cli.NodeList(ctx, swarm.NodeListOptions{})
+	nodesResult, err := cli.NodeList(ctx, client.NodeListOptions{})
+	nodes := nodesResult.Items
 	if err != nil {
 		return result, err
 	}
-	services, err := cli.ServiceList(ctx, swarm.ServiceListOptions{})
+	servicesResult, err := cli.ServiceList(ctx, client.ServiceListOptions{})
+	services := servicesResult.Items
 	if err != nil {
 		return result, err
 	}
-	tasks, err := cli.TaskList(ctx, swarm.TaskListOptions{})
+	tasksResult, err := cli.TaskList(ctx, client.TaskListOptions{})
+	tasks := tasksResult.Items
 	if err != nil {
 		return result, err
 	}
@@ -545,7 +566,8 @@ func queryLogServices(ctx context.Context) ([]LogsHandlerSimpleService, error) {
 	if err != nil {
 		return nil, err
 	}
-	services, err := cli.ServiceList(ctx, swarm.ServiceListOptions{})
+	servicesResult, err := cli.ServiceList(ctx, client.ServiceListOptions{})
+	services := servicesResult.Items
 	if err != nil {
 		return nil, err
 	}

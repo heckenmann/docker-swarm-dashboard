@@ -4,6 +4,8 @@ import (
 	"context"
 	"log"
 	"net/http"
+
+	"github.com/moby/moby/client"
 )
 
 func queryHealth(ctx context.Context) error {
@@ -11,7 +13,7 @@ func queryHealth(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	_, err = cli.Info(ctx)
+	_, err = cli.Info(ctx, client.InfoOptions{})
 	return err
 }
 

@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/docker/docker/api/types/container"
+	"github.com/moby/moby/client"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
 	"heckenmann.de/docker-swarm-dashboard/v2/internal/version"
@@ -299,7 +299,7 @@ func queryServiceLogs(ctx context.Context, input mcpServiceLogsInput) (map[strin
 	logCtx, cancel := context.WithTimeout(ctx, mcpLogRequestTimeout)
 	defer cancel()
 
-	reader, err := openServiceLogStream(logCtx, cli, service.ID, container.LogsOptions{
+	reader, err := openServiceLogStream(logCtx, cli, service.ID, client.ServiceLogsOptions{
 		// Swarm applies the requested tail to each task's log reader. This
 		// bounds the candidate set before the global chronological merge.
 		Tail:       tail,

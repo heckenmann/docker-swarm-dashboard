@@ -8,12 +8,13 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"net/netip"
 	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
 
-	"github.com/docker/docker/api/types/swarm"
+	"github.com/moby/moby/api/types/swarm"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
@@ -172,7 +173,7 @@ func TestMetricsAggregation_CancelsWithoutWaitingForWorkers(t *testing.T) {
 			}
 			tasks := []swarm.Task{}
 			for _, node := range []string{"node1", "node2"} {
-				tasks = append(tasks, swarm.Task{NodeID: node, Status: swarm.TaskStatus{State: swarm.TaskStateRunning}, NetworksAttachments: []swarm.NetworkAttachment{{Addresses: []string{"127.0.0.1/32"}}}})
+				tasks = append(tasks, swarm.Task{NodeID: node, Status: swarm.TaskStatus{State: swarm.TaskStateRunning}, NetworksAttachments: []swarm.NetworkAttachment{{Addresses: []netip.Prefix{netip.MustParsePrefix("127.0.0.1/32")}}}})
 			}
 			docker := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				switch r.URL.Path {

@@ -7,7 +7,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	dockclient "github.com/docker/docker/client"
+	dockclient "github.com/moby/moby/client"
 )
 
 func TestDashboardHHandler_GetCliError(t *testing.T) {

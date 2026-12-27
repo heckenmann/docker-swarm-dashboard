@@ -3,7 +3,7 @@ package main
 import (
 	"testing"
 
-	swarmtypes "github.com/docker/docker/api/types/swarm"
+	swarmtypes "github.com/moby/moby/api/types/swarm"
 )
 
 // TestExtractReplicationFromService verifies replicated/global/unknown modes.

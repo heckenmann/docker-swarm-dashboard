@@ -8,15 +8,16 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"net/netip"
 	"net/url"
 	"os"
 	"strconv"
 	"strings"
 	"testing"
 
-	"github.com/docker/docker/api/types/swarm"
-	dockclient "github.com/docker/docker/client"
 	"github.com/gorilla/mux"
+	"github.com/moby/moby/api/types/swarm"
+	dockclient "github.com/moby/moby/client"
 	dto "github.com/prometheus/client_model/go"
 )
 
@@ -68,7 +69,7 @@ func TestNodeMetricsHandler_Success(t *testing.T) {
 		NodeID:    "node-metrics-1",
 		Status:    swarm.TaskStatus{State: swarm.TaskStateRunning},
 		NetworksAttachments: []swarm.NetworkAttachment{{
-			Addresses: []string{host + "/32"},
+			Addresses: []netip.Prefix{netip.MustParsePrefix(host + "/32")},
 		}},
 	}}
 
@@ -272,7 +273,7 @@ func TestGetNodeExporterEndpoint(t *testing.T) {
 		NodeID:    "node123",
 		Status:    swarm.TaskStatus{State: swarm.TaskStateRunning},
 		NetworksAttachments: []swarm.NetworkAttachment{{
-			Addresses: []string{"10.0.0.2/24"},
+			Addresses: []netip.Prefix{netip.MustParsePrefix("10.0.0.2/24")},
 		}},
 	}}
 
@@ -330,7 +331,7 @@ func TestGetNodeExporterEndpoint_DefaultPort(t *testing.T) {
 		NodeID:    "node123",
 		Status:    swarm.TaskStatus{State: swarm.TaskStateRunning},
 		NetworksAttachments: []swarm.NetworkAttachment{{
-			Addresses: []string{"10.0.0.3/24"},
+			Addresses: []netip.Prefix{netip.MustParsePrefix("10.0.0.3/24")},
 		}},
 	}}
 
@@ -421,7 +422,7 @@ func TestNodeMetricsHandler_ServiceNotFound(t *testing.T) {
 
 func TestNodeMetricsHandler_NoNodeID(t *testing.T) {
 	defer ResetCli()
-	c, _ := dockclient.NewClientWithOpts(dockclient.WithHost("http://localhost"), dockclient.WithVersion("1.35"))
+	c, _ := dockclient.New(dockclient.WithHost("http://localhost"), dockclient.WithAPIVersion("1.35"))
 	SetCli(c)
 
 	// Create request without node ID
@@ -1053,7 +1054,7 @@ func TestNodeMetricsHandler_FetchMetricsError(t *testing.T) {
 				Status:    swarm.TaskStatus{State: swarm.TaskStateRunning},
 				NetworksAttachments: []swarm.NetworkAttachment{{
 					Network:   swarm.Network{ID: "net1"},
-					Addresses: []string{"10.0.0.5/24"},
+					Addresses: []netip.Prefix{netip.MustParsePrefix("10.0.0.5/24")},
 				}},
 			}}
 			if err := json.NewEncoder(w).Encode(tasks); err != nil {
@@ -1142,7 +1143,7 @@ func TestNodeMetricsHandler_ParseMetricsError(t *testing.T) {
 				Status:    swarm.TaskStatus{State: swarm.TaskStateRunning},
 				NetworksAttachments: []swarm.NetworkAttachment{{
 					Network:   swarm.Network{ID: "net1"},
-					Addresses: []string{host + "/24"},
+					Addresses: []netip.Prefix{netip.MustParsePrefix(host + "/24")},
 				}},
 				Spec: swarm.TaskSpec{
 					ContainerSpec: &swarm.ContainerSpec{},
@@ -1269,7 +1270,7 @@ func TestGetDiskDevice(t *testing.T) {
 // when passed a nil service pointer.
 func TestGetNodeExporterEndpoint_NilService(t *testing.T) {
 	defer ResetCli()
-	c, _ := dockclient.NewClientWithOpts(dockclient.WithHost("http://localhost"), dockclient.WithVersion("1.35"))
+	c, _ := dockclient.New(dockclient.WithHost("http://localhost"), dockclient.WithAPIVersion("1.35"))
 	SetCli(c)
 
 	cli, _ := getCli()
@@ -1298,7 +1299,7 @@ func TestGetNodeExporterEndpoint_PublishedPortFallback(t *testing.T) {
 	tasks := []swarm.Task{{
 		ID: "t-pub", ServiceID: "s-pub", NodeID: "node-pub",
 		Status:              swarm.TaskStatus{State: swarm.TaskStateRunning},
-		NetworksAttachments: []swarm.NetworkAttachment{{Addresses: []string{"10.1.1.1/32"}}},
+		NetworksAttachments: []swarm.NetworkAttachment{{Addresses: []netip.Prefix{netip.MustParsePrefix("10.1.1.1/32")}}},
 	}}
 
 	bTasks, _ := json.Marshal(tasks)
@@ -1337,7 +1338,7 @@ func TestGetNodeExporterEndpoint_EmptyIDWithName(t *testing.T) {
 	}
 
 	defer ResetCli()
-	c, _ := dockclient.NewClientWithOpts(dockclient.WithHost("http://localhost"), dockclient.WithVersion("1.35"))
+	c, _ := dockclient.New(dockclient.WithHost("http://localhost"), dockclient.WithAPIVersion("1.35"))
 	SetCli(c)
 
 	cli, _ := getCli()
@@ -1398,7 +1399,7 @@ func TestGetNodeExporterEndpoint_NonRunningTasksDNSFallback(t *testing.T) {
 	tasks := []swarm.Task{{
 		ID: "t-shutdown", ServiceID: "s-nexp-dns", NodeID: "node-2",
 		Status:              swarm.TaskStatus{State: swarm.TaskStateShutdown},
-		NetworksAttachments: []swarm.NetworkAttachment{{Addresses: []string{"10.2.2.2/32"}}},
+		NetworksAttachments: []swarm.NetworkAttachment{{Addresses: []netip.Prefix{netip.MustParsePrefix("10.2.2.2/32")}}},
 	}}
 	bTasks, _ := json.Marshal(tasks)
 
@@ -1681,14 +1682,14 @@ func TestClusterMetricsHandler_FullSuccess(t *testing.T) {
 					NodeID: "n1",
 					Status: swarm.TaskStatus{State: swarm.TaskStateRunning},
 					NetworksAttachments: []swarm.NetworkAttachment{{
-						Addresses: []string{host + "/24"},
+						Addresses: []netip.Prefix{netip.MustParsePrefix(host + "/24")},
 					}},
 				},
 				{
 					NodeID: "n2",
 					Status: swarm.TaskStatus{State: swarm.TaskStateRunning},
 					NetworksAttachments: []swarm.NetworkAttachment{{
-						Addresses: []string{host + "/24"},
+						Addresses: []netip.Prefix{netip.MustParsePrefix(host + "/24")},
 					}},
 				},
 			}

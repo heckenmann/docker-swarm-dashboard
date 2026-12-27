@@ -5,13 +5,14 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"net/netip"
 	"net/url"
 	"os"
 	"strings"
 	"testing"
 
-	"github.com/docker/docker/api/types/swarm"
 	"github.com/gorilla/mux"
+	"github.com/moby/moby/api/types/swarm"
 )
 
 // TestServiceMetricsHandler_Success verifies the full handler flow for service metrics
@@ -84,7 +85,7 @@ container_spec_memory_limit_bytes{id="/docker/abc123",container_label_com_docker
 		NodeID:    "node-test-1",
 		Status:    swarm.TaskStatus{State: swarm.TaskStateRunning},
 		NetworksAttachments: []swarm.NetworkAttachment{{
-			Addresses: []string{host + "/32"},
+			Addresses: []netip.Prefix{netip.MustParsePrefix(host + "/32")},
 		}},
 	}}
 
@@ -284,7 +285,7 @@ func TestGetCAdvisorEndpoint(t *testing.T) {
 		NodeID:    "node123",
 		Status:    swarm.TaskStatus{State: swarm.TaskStateRunning},
 		NetworksAttachments: []swarm.NetworkAttachment{{
-			Addresses: []string{"10.0.0.2/24"},
+			Addresses: []netip.Prefix{netip.MustParsePrefix("10.0.0.2/24")},
 		}},
 	}}
 
@@ -1053,7 +1054,7 @@ func TestServiceMetricsHandler_FetchMetricsError(t *testing.T) {
 		NodeID:    "node-test-1",
 		Status:    swarm.TaskStatus{State: swarm.TaskStateRunning},
 		NetworksAttachments: []swarm.NetworkAttachment{{
-			Addresses: []string{host + "/32"},
+			Addresses: []netip.Prefix{netip.MustParsePrefix(host + "/32")},
 		}},
 	}}
 
@@ -1405,7 +1406,7 @@ func TestGetCAdvisorEndpoint_AddressWithCIDR(t *testing.T) {
 		NodeID:    "node-1",
 		Status:    swarm.TaskStatus{State: swarm.TaskStateRunning},
 		NetworksAttachments: []swarm.NetworkAttachment{{
-			Addresses: []string{host + "/24"}, // CIDR notation
+			Addresses: []netip.Prefix{netip.MustParsePrefix(host + "/24")}, // CIDR notation
 		}},
 	}
 	bTasks, _ := json.Marshal([]swarm.Task{task})
@@ -1482,7 +1483,7 @@ func TestGetCAdvisorEndpoint_NonRunningTask(t *testing.T) {
 		NodeID:    "node-1",
 		Status:    swarm.TaskStatus{State: swarm.TaskStateFailed},
 		NetworksAttachments: []swarm.NetworkAttachment{{
-			Addresses: []string{"10.0.0.5/24"},
+			Addresses: []netip.Prefix{netip.MustParsePrefix("10.0.0.5/24")},
 		}},
 	}
 	bTasks, _ := json.Marshal([]swarm.Task{task})
@@ -2011,7 +2012,7 @@ func TestServiceMetricsHandler_FetchFromCAdvisorError(t *testing.T) {
 	cadvisorTasks := []swarm.Task{{
 		ID: "t-cad4", ServiceID: "s-cad4", NodeID: "node-4",
 		Status:              swarm.TaskStatus{State: swarm.TaskStateRunning},
-		NetworksAttachments: []swarm.NetworkAttachment{{Addresses: []string{host + "/32"}}},
+		NetworksAttachments: []swarm.NetworkAttachment{{Addresses: []netip.Prefix{netip.MustParsePrefix(host + "/32")}}},
 	}}
 	bTestService, _ := json.Marshal([]swarm.Service{testService})
 	bAllServices, _ := json.Marshal([]swarm.Service{testService, cadvisorSvc})
