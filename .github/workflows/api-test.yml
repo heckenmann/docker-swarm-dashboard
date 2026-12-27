@@ -23,6 +23,9 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v7
 
+      - name: Verify the readiness probe
+        run: python3 .github/scripts/check-api-readiness.test.py
+
       - name: Set up Go
         uses: actions/setup-go@v7
         with:
@@ -47,12 +50,8 @@ jobs:
         run: go build -o docker-swarm-dashboard
         working-directory: ${{ env.WORKING_DIRECTORY }}
 
-      - name: Start application
-        run: ./docker-swarm-dashboard & sleep 3
+      - name: Start application and wait for health endpoint
         working-directory: ${{ env.WORKING_DIRECTORY }}
-
-      - name: Test health endpoint
-        run: curl -sSf http://127.0.0.1:${{ env.DSD_HTTP_PORT }}/health | grep -q 'OK'
-
-      - name: Stop application
-        run: pkill docker-swarm-dashboard || true
+        run: |
+          bash ../.github/scripts/check-api-readiness.sh \
+            "http://127.0.0.1:${DSD_HTTP_PORT}/health" ./docker-swarm-dashboard
