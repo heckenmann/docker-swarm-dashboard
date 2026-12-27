@@ -33,6 +33,22 @@ fail() {
   exit 1
 }
 
+check_cutover() {
+  local legacy state status count
+  # The old workflow ID is specific to the production package's repository.
+  [[ "$GITHUB_REPOSITORY" == heckenmann/docker-swarm-dashboard ]] || return 0
+  legacy="repos/$GITHUB_REPOSITORY/actions/workflows/18021285"
+  state=$(gh api "$legacy" --jq .state) || fail "Cannot verify the original publisher."
+  [[ "$state" == disabled_manually ]] ||
+    fail "Disable the legacy Docker publisher (workflow ID 18021285) before publishing."
+  # Disabling prevents reruns, but does not stop jobs that were already admitted.
+  for status in requested queued waiting pending in_progress; do
+    count=$(gh api --method GET "$legacy/runs" -f status="$status" -F per_page=1 --jq .total_count) ||
+      fail "Cannot verify whether the legacy publisher is idle."
+    [[ "$count" == 0 ]] || fail "Wait for legacy Docker publish runs to finish or be cancelled."
+  done
+}
+
 image_version() {
   local image=$1 arch label version found=
   # Older indexes lack a version annotation. Their real Linux images have it
@@ -67,11 +83,18 @@ promote_latest() {
     echo "Keeping latest at $current_version (candidate: $tag)."
     return
   fi
+  # Outside writers do not take the Actions lock. Detect drift before writing
+  # and verify the resulting digest. GHCR does not provide an atomic tag CAS.
+  [[ "$(regctl image digest "$image:latest")" == "$current" ]] ||
+    fail "latest changed during validation; leaving it unchanged."
   regctl image copy "$image@$digest" "$image:latest"
+  [[ "$(regctl image digest "$image:latest")" == "$digest" ]] ||
+    fail "latest does not point to the promoted version; check for another writer."
 }
 
 case "$1" in
   select) select_tag "$GITHUB_EVENT_NAME" "$GITHUB_REF" ;;
+  check-cutover) check_cutover ;;
   promote) promote_latest "$2" "$3" ;;
-  *) fail "Usage: $0 select | promote IMAGE VERSION" ;;
+  *) fail "Usage: $0 select | check-cutover | promote IMAGE VERSION" ;;
 esac

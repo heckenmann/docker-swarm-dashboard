@@ -17,13 +17,22 @@ set -euo pipefail
 case "$1 $2" in
   'image digest')
     tag=${3##*:}
-    if [[ "$tag" == latest ]]; then cat "$STORE/latest"; else echo "$tag"; fi
+    if [[ "$tag" == latest ]]; then
+      if [[ -e "$STORE/drift" ]]; then
+        rm "$STORE/drift"
+        printf '%s\n' 1.12.0 >"$STORE/latest"
+      fi
+      cat "$STORE/latest"
+    else
+      echo "$tag"
+    fi
     ;;
   'image inspect')
     version=${3##*@}
     arch=${5#linux/}
     [[ "$version/$arch" != "${UNAVAILABLE:-}" ]] || exit 1
     if [[ "$version/$arch" == "${MISMATCH:-}" ]]; then version=0.0.0; fi
+    if [[ "$version/$arch" == "${DRIFT_ON_INSPECT:-}" ]]; then touch "$STORE/drift"; fi
     jq -nc --arg arch "$arch" --arg version "$version-$arch" \
       '{os:"linux", architecture:$arch, config:{Labels:{"org.opencontainers.image.version":$version}}}'
     ;;
@@ -31,6 +40,7 @@ case "$1 $2" in
     [[ "$4" == example.invalid/dashboard:latest ]]
     printf '%s\n' "${3##*@}" >"$STORE/latest"
     echo copy >>"$STORE/writes"
+    if [[ -n "${DRIFT_AFTER_COPY:-}" ]]; then touch "$STORE/drift"; fi
     ;;
   *) exit 2 ;;
 esac
@@ -105,4 +115,36 @@ MISMATCH=1.10.0/arm64 expect_blocked promote 1.11.0
 rm "$STORE/latest"
 expect_blocked promote 1.11.0
 [[ ! -e "$STORE/latest" && ! -s "$STORE/writes" ]]
+# A competing writer between validation and promotion must not be overwritten.
+reset_latest 1.10.0
+DRIFT_ON_INSPECT=1.10.0/arm64 expect_blocked promote 1.11.0
+[[ "$(cat "$STORE/latest")" == 1.12.0 && ! -s "$STORE/writes" ]]
+reset_latest 1.10.0
+DRIFT_AFTER_COPY=true expect_blocked promote 1.11.0
+[[ "$(cat "$STORE/latest")" == 1.12.0 && "$(wc -l <"$STORE/writes")" == 1 ]]
+
+# GitHub state must explicitly confirm that the original ID is disabled and idle.
+cat >"$tmp/gh" <<'STUB'
+#!/usr/bin/env bash
+# Emulate the read-only workflow state and active runs API.
+set -euo pipefail
+legacy=repos/heckenmann/docker-swarm-dashboard/actions/workflows/18021285
+[[ -z "${GH_FAIL:-}" ]] || exit 1
+if [[ "$*" == "api $legacy --jq .state" ]]; then
+  echo "${LEGACY_STATE:-disabled_manually}"
+elif [[ "$*" == "api --method GET $legacy/runs -f status="*' -F per_page=1 --jq .total_count' ]]; then
+  if [[ "$*" == *"status=${LEGACY_BUSY:-none} "* ]]; then echo 1; else echo 0; fi
+else
+  exit 2
+fi
+STUB
+chmod +x "$tmp/gh"
+export GITHUB_REPOSITORY=heckenmann/docker-swarm-dashboard
+bash "$script" check-cutover
+LEGACY_STATE=active expect_blocked bash "$script" check-cutover
+LEGACY_STATE=disabled_inactivity expect_blocked bash "$script" check-cutover
+LEGACY_BUSY=in_progress expect_blocked bash "$script" check-cutover
+LEGACY_BUSY=queued expect_blocked bash "$script" check-cutover
+GH_FAIL=true expect_blocked bash "$script" check-cutover
+GITHUB_REPOSITORY=example/fork GH_FAIL=true bash "$script" check-cutover
 echo 'Release publication policy tests passed.'

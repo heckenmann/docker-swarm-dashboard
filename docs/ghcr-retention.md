@@ -64,7 +64,28 @@ all other package writers (including publishing and retention) are quiescent.
 The same applies when repairing a missing or invalid `latest`: restore a
 verified versioned multi-platform index, then retry promotion.
 
-GitHub reruns use the original workflow revision. Do not rerun release
-workflows from before the promotion guard was introduced: that historical
-code cannot enforce the new rule. The shared lock serializes this
-repository's workflows, not external registry writers.
+### One-time publisher cutover
+
+GitHub Actions reruns use the original workflow revision. The new publisher is
+in `.github/workflows/docker-release-publish.yml`. The old path stays present
+but inert, so a maintainer can permanently disable its original workflow
+(ID `18021285`), not just remove its triggers.
+
+1. Once both Docker PR checks on the replacement workflow are green, disable the
+   original with `gh workflow disable 18021285 --repo heckenmann/docker-swarm-dashboard`.
+   [GitHub blocks reruns of disabled workflows](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/disable-and-enable-workflows).
+2. Let any old runs already started or queued finish, or cancel them explicitly.
+   The replacement verifies that the old workflow is manually disabled and idle
+   before logging into GHCR. Leave the old workflow disabled after merging.
+3. Before cutting a release, review the [package's write access](https://docs.github.com/en/packages/learn-github-packages/configuring-a-packages-access-control-and-visibility).
+   Remove unused publisher access and disable any separate automated writer.
+   Preserve package visibility, normal pulls, and the retention workflow's
+   existing credentials. Maintainer restores must remain coordinated with the
+   publisher and retention workflows; do not enable the retired workflow.
+
+The Actions lock covers this repository's publisher and retention workflow.
+The publisher also checks the previous digest immediately before promoting
+and verifies the resulting digest afterwards. This detects drift but is not
+an atomic compare-and-set. A client with separate GHCR write access can still
+change the tag outside this lock. Restrict write access rather than treating
+these checks as a registry permission boundary.
