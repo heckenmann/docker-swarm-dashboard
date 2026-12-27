@@ -44,3 +44,27 @@ exclusion list. Test packages must have no concurrent writers and must never
 contain release images. The one-hour cutoff also excludes new uploads. On the
 production package, tagged releases and every image referenced by a retained
 release manifest are protected by the verification step.
+
+## Release tags and latest
+
+The publish workflow keeps the existing version and per-architecture tags,
+as well as the moving `master` tag. Only a **push** of a stable version in
+canonical `MAJOR.MINOR.PATCH` form (no prefix, leading zeros, or suffix) can
+advance `latest`. It publishes the versioned multi-platform index first. Both
+Linux architectures must report that version, and both architectures in the
+current `latest` must agree on their stable version. The workflow compares
+versions numerically, skips older or equal candidates, and copies a newer
+version's exact index by digest. If `latest` is missing or cannot be verified,
+the versioned release stays available and automatic promotion stops.
+
+For an intentional rollback, pin deployments to the known-good version or
+digest. Do not retry an old release workflow to roll back. If the shared
+`latest` tag itself must be restored, a maintainer must do it explicitly while
+all other package writers (including publishing and retention) are quiescent.
+The same applies when repairing a missing or invalid `latest`: restore a
+verified versioned multi-platform index, then retry promotion.
+
+GitHub reruns use the original workflow revision. Do not rerun release
+workflows from before the promotion guard was introduced: that historical
+code cannot enforce the new rule. The shared lock serializes this
+repository's workflows, not external registry writers.

@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
   push:
     branches: [ master ]
-    # Publish semver tags as releases
+    # Match version-like tags; only canonical stable tags may promote latest.
     tags: [ '*.*.*' ]
   pull_request:
     branches: [ master ]
@@ -57,30 +57,31 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v7
 
+      - name: Test release tag policy without registry writes
+        if: github.event_name == 'pull_request' && matrix.platform == 'linux/amd64'
+        run: bash .github/scripts/publish-image-tag.test.sh
+
+      - name: Select image tag
+        id: tag
+        run: bash .github/scripts/publish-image-tag.sh select >> "$GITHUB_OUTPUT"
+
       # Set up Docker Buildx for multi-platform builds
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v4
 
       # Install cosign for signing images, skip on pull requests
       - name: Install cosign
-        if: github.event_name != 'pull_request'
+        if: steps.tag.outputs.publish == 'true'
         uses: sigstore/cosign-installer@v3
 
       # Log into the container registry (ghcr.io), skip on pull requests
       - name: Log into registry ${{ env.REGISTRY }}
-        if: github.event_name != 'pull_request'
+        if: steps.tag.outputs.publish == 'true'
         uses: docker/login-action@v4.8.0
         with:
           registry: ${{ env.REGISTRY }}
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-
-      # Sanitize github.ref_name to create a valid Docker tag
-      - name: Sanitize ref name for Docker tag
-        id: sanitize
-        run: |
-          SANITIZED_REF=$(echo "${{ github.ref_name }}" | tr '/' '-')
-          echo "SANITIZED_REF=$SANITIZED_REF" >> $GITHUB_ENV
 
       # Extract metadata (tags, labels) for Docker images
       - name: Extract Docker metadata
@@ -112,12 +113,12 @@ jobs:
         uses: docker/build-push-action@v7
         with:
           context: .
-          # Push only for non-pull-request events
-          push: ${{ github.event_name != 'pull_request' }}
+          # Push only for approved release refs or master.
+          push: ${{ steps.tag.outputs.publish == 'true' }}
           # Build for the specific platform (amd64 or arm64)
           platforms: ${{ matrix.platform }}
           # Use sanitized tag to avoid invalid characters
-          tags: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ env.SANITIZED_REF }}-${{ matrix.platform == 'linux/amd64' && 'amd64' || 'arm64' }}
+          tags: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ steps.tag.outputs.tag }}-${{ matrix.platform == 'linux/amd64' && 'amd64' || 'arm64' }}
           labels: ${{ steps.meta.outputs.labels }}
           # Pass VERSION build argument if defined
           build-args: |
@@ -134,51 +135,44 @@ jobs:
     runs-on: ubuntu-26.04
     # Only run for non-pull-request events
     if: github.event_name != 'pull_request'
-    # Permissions for writing to the container registry
     permissions:
+      contents: read
       packages: write
     steps:
-      # Log into the container registry
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Select image tag
+        id: tag
+        run: bash .github/scripts/publish-image-tag.sh select >> "$GITHUB_OUTPUT"
+
       - name: Log into registry ${{ env.REGISTRY }}
+        if: steps.tag.outputs.publish == 'true'
         uses: docker/login-action@v4.8.0
         with:
           registry: ${{ env.REGISTRY }}
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      # Sanitize github.ref_name to create a valid Docker tag
-      - name: Sanitize ref name for Docker tag
-        id: sanitize
+      - name: Publish multi-architecture version
+        if: steps.tag.outputs.publish == 'true'
+        env:
+          TAG: ${{ steps.tag.outputs.tag }}
         run: |
-          SANITIZED_REF=$(echo "${{ github.ref_name }}" | tr '/' '-')
-          echo "SANITIZED_REF=$SANITIZED_REF" >> $GITHUB_ENV
+          image="$REGISTRY/$IMAGE_NAME"
+          docker buildx imagetools create --tag "$image:$TAG" \
+            "$image:$TAG-amd64" "$image:$TAG-arm64"
 
-      # Extract metadata for the final multi-arch image
-      - name: Extract Docker metadata
-        id: meta
-        uses: docker/metadata-action@v6
+      - name: Install registry client
+        if: steps.tag.outputs.promote == 'true'
+        uses: regclient/actions/regctl-installer@dd58ad94f76adb73d8ac1bf75ed25f01545d5b32
         with:
-          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
-          # Add 'latest' tag only for release tags (*.*.*)
-          flavor: |
-            latest=${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/') }}
-          sep-tags: ","
+          release: v0.11.7
 
-      # Verify that both platform-specific images exist
-      - name: Check image existence
-        run: |
-          docker manifest inspect ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ env.SANITIZED_REF }}-amd64 || exit 1
-          docker manifest inspect ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ env.SANITIZED_REF }}-arm64 || exit 1
-
-      # Create and push the multi-arch manifest
-      - name: Create and push manifest
-        run: |
-          TAG_ARGS=""
-          IFS=',' read -ra TAGS <<< "${{ steps.meta.outputs.tags }}"
-          for tag in "${TAGS[@]}"; do
-            TAG_ARGS="$TAG_ARGS --tag $tag"
-          done
-          echo "TAG_ARGS=$TAG_ARGS"
-          docker buildx imagetools create $TAG_ARGS \
-            ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ env.SANITIZED_REF }}-amd64 \
-            ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ env.SANITIZED_REF }}-arm64
+      - name: Promote newer stable version to latest
+        if: steps.tag.outputs.promote == 'true'
+        env:
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: bash .github/scripts/publish-image-tag.sh promote "$REGISTRY/$IMAGE_NAME" "$TAG"
