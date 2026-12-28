@@ -5,7 +5,7 @@ set -euo pipefail
 script="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/publish-image-tag.sh"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
-export PATH="$tmp:$PATH" STORE="$tmp/registry" GITHUB_RUN_ID=123
+export PATH="$tmp:$PATH" STORE="$tmp/registry" GITHUB_RUN_ID=123 GITHUB_REPOSITORY=example/fork
 mkdir "$STORE"
 image=example.invalid/dashboard
 
@@ -49,7 +49,7 @@ chmod +x "$tmp/regctl"
 
 select_case() {
   local actual
-  actual=$(GITHUB_EVENT_NAME=$1 GITHUB_REF=$2 bash "$script" select)
+  actual=$(GITHUB_EVENT_NAME=$1 GITHUB_REF=$2 bash "$script" plan)
   [[ "$actual" == "$(printf 'tag=%s\npublish=%s\npromote=%s' "$3" "$4" "$5")" ]] ||
     { echo "Wrong publication plan for $1 $2" >&2; exit 1; }
 }
@@ -139,12 +139,13 @@ else
 fi
 STUB
 chmod +x "$tmp/gh"
-export GITHUB_REPOSITORY=heckenmann/docker-swarm-dashboard
-bash "$script" check-cutover
-LEGACY_STATE=active expect_blocked bash "$script" check-cutover
-LEGACY_STATE=disabled_inactivity expect_blocked bash "$script" check-cutover
-LEGACY_BUSY=in_progress expect_blocked bash "$script" check-cutover
-LEGACY_BUSY=queued expect_blocked bash "$script" check-cutover
-GH_FAIL=true expect_blocked bash "$script" check-cutover
-GITHUB_REPOSITORY=example/fork GH_FAIL=true bash "$script" check-cutover
+export GITHUB_REPOSITORY=heckenmann/docker-swarm-dashboard GITHUB_EVENT_NAME=push GITHUB_REF=refs/tags/1.11.0
+bash "$script" plan >/dev/null
+LEGACY_STATE=active expect_blocked bash "$script" plan
+LEGACY_STATE=disabled_inactivity expect_blocked bash "$script" plan
+LEGACY_BUSY=in_progress expect_blocked bash "$script" plan
+LEGACY_BUSY=queued expect_blocked bash "$script" plan
+GH_FAIL=true expect_blocked bash "$script" plan
+GITHUB_REPOSITORY=example/fork GH_FAIL=true bash "$script" plan >/dev/null
+GITHUB_EVENT_NAME=pull_request GH_FAIL=true bash "$script" plan >/dev/null
 echo 'Release publication policy tests passed.'

@@ -6,7 +6,7 @@ stable() {
   [[ "$1" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
 }
 
-select_tag() {
+plan() {
   local event=$1 ref=$2 tag="build-${GITHUB_RUN_ID}" publish=false promote=false candidate
   if [[ "$event" == push || "$event" == workflow_dispatch ]]; then
     if [[ "$ref" == refs/heads/master ]]; then
@@ -25,6 +25,7 @@ select_tag() {
       fi
     fi
   fi
+  if [[ "$publish" == true ]]; then check_cutover; fi
   printf 'tag=%s\npublish=%s\npromote=%s\n' "$tag" "$publish" "$promote"
 }
 
@@ -93,8 +94,7 @@ promote_latest() {
 }
 
 case "$1" in
-  select) select_tag "$GITHUB_EVENT_NAME" "$GITHUB_REF" ;;
-  check-cutover) check_cutover ;;
+  plan) plan "$GITHUB_EVENT_NAME" "$GITHUB_REF" ;;
   promote) promote_latest "$2" "$3" ;;
-  *) fail "Usage: $0 select | check-cutover | promote IMAGE VERSION" ;;
+  *) fail "Usage: $0 plan | promote IMAGE VERSION" ;;
 esac

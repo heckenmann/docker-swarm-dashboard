@@ -75,7 +75,7 @@ but inert, so a maintainer can permanently disable its original workflow
    original with `gh workflow disable 18021285 --repo heckenmann/docker-swarm-dashboard`.
    [GitHub blocks reruns of disabled workflows](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/disable-and-enable-workflows).
 2. Let any old runs already started or queued finish, or cancel them explicitly.
-   The replacement verifies that the old workflow is manually disabled and idle
+   The replacement checks once, before either architecture build, that the old workflow is manually disabled and idle
    before logging into GHCR. Leave the old workflow disabled after merging.
 3. Before cutting a release, review the [package's write access](https://docs.github.com/en/packages/learn-github-packages/configuring-a-packages-access-control-and-visibility).
    Remove unused publisher access and disable any separate automated writer.
