@@ -5,7 +5,7 @@ go 1.27.1
 require (
 	github.com/blang/semver v3.5.1+incompatible
 	github.com/containerd/errdefs v1.0.0
-	github.com/ggwhite/go-masker/v3 v3.3.0
+	github.com/ggwhite/go-masker/v3 v3.5.0
 	github.com/gorilla/handlers v1.5.2
 	github.com/gorilla/mux v1.8.1
 	github.com/gorilla/websocket v1.5.3
