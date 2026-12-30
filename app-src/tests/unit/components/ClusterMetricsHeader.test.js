@@ -59,10 +59,11 @@ describe('ClusterMetricsHeader', () => {
     expect(screen.getByText(/Cluster-wide metrics are not enabled/i)).toBeInTheDocument()
   })
 
-  test('renders info alert when metrics are not available with generic label hint', () => {
-    useAtomValue.mockReturnValue({ state: 'hasData', data: { available: false, message: 'other-label' } })
+  test('shows the exporter status without reporting zero usage', () => {
+    useAtomValue.mockReturnValue({ state: 'hasData', data: { available: false, message: 'No running tasks' } })
     render(<ClusterMetricsHeader />)
-    expect(screen.getByText(/your configured label/i)).toBeInTheDocument()
+    expect(screen.getByText('No running tasks')).toBeInTheDocument()
+    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument()
   })
 
   test('renders error alert with default message when no error provided', () => {

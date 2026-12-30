@@ -125,6 +125,22 @@ describe('StacksComponent', () => {
     expect(screen.queryByText('stack1')).not.toBeInTheDocument()
   })
 
+  test('sorts numeric replica strings, keeps global services and restores original order', () => {
+    const Services = ['10', 'global', '2', '0'].map(Replication => ({
+      ID: Replication, ServiceName: Replication, Replication,
+    }))
+    setupMocks({ stacksAtom: [{ Name: 'demo', Services }] })
+    render(<StacksComponent />)
+    const header = screen.getByText('Replication')
+    const names = () => screen.getAllByTestId('service-name').map(el => el.textContent)
+    fireEvent.click(header)
+    expect(names()).toEqual(['0', '2', '10', 'global'])
+    fireEvent.click(header)
+    expect(names()).toEqual(['global', '10', '2', '0'])
+    fireEvent.click(header)
+    expect(names()).toEqual(['10', 'global', '2', '0'])
+  })
+
   test('handles sorting', () => {
     mockUseAtomValue.mockImplementation((atom) => {
       if (atom === 'stacksAtom') return mockStacksData

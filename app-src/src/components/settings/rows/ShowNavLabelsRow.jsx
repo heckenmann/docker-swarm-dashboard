@@ -25,8 +25,8 @@ const ShowNavLabelsRow = React.memo(function ShowNavLabelsRow() {
       <td>
         Show navigation labels
         <div className="small text-muted">
-          Show text labels next to icons in the navigation bar. When disabled,
-          tooltips appear on hover instead.
+          Show text labels next to icons on desktop. The mobile menu always
+          shows labels.
           <div className="small text-muted fw-bold mt-1">
             Env: DSD_SHOW_NAV_LABELS
           </div>

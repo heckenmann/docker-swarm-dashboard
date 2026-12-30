@@ -42,6 +42,24 @@ describe('Config and secret inventories', () => {
   after(() => Cypress.config('autoVisit', autoVisit))
   for (const kind of ['configs', 'secrets']) {
     const title = kind === 'configs' ? 'Configs' : 'Secrets'
+    it(`loads ${kind} from the development server without intercepts`, () => {
+      page.visitBaseUrl().navigateTo(title)
+      const url = 'http://localhost:3001/docker/' + kind
+      cy.request(url).then(({ body }) => {
+        expect(body.usageKnown).to.be.true
+        const resource = body.resources[0]
+        cy.contains('td', resource.name).should('be.visible')
+        expect(resource).not.to.have.property('content')
+        cy.request(url + '/' + resource.id).then(({ body: detail }) => {
+          expect(detail).to.include({ id: resource.id, name: resource.name })
+          if (kind === 'configs') expect(detail.content.status).to.equal('hidden')
+          else expect(detail).not.to.have.property('content')
+        })
+        cy.request({ url: url + '/missing', failOnStatusCode: false })
+          .its('status').should('eq', 404)
+      })
+    })
+
     it(`shows ${kind}, mount details, links and fresh usage`, () => {
       let data = {
         usageKnown: true,

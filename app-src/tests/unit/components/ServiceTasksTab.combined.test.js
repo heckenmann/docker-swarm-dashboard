@@ -70,6 +70,8 @@ jest.mock('../../../src/common/store/atoms/navigationAtoms', () => ({
 }))
 
 jest.mock('../../../src/common/store/atoms/uiAtoms', () => ({
+  localeAtom: "localeAtom",
+  timeZoneAtom: "timeZoneAtom",
   tableSizeAtom: 'tableSizeAtom',
   serviceNameFilterAtom: 'serviceNameFilterAtom',
   stackNameFilterAtom: 'stackNameFilterAtom',
@@ -155,6 +157,8 @@ function setup(overrides = {}) {
   mockSetView.mockReset()
   mockUseAtomValue.mockImplementation((atom) => {
     if (atom === 'currentVariantAtom') return 'light'
+    if (atom === 'localeAtom') return 'en-GB'
+    if (atom === 'timeZoneAtom') return 'Asia/Tokyo'
     if (atom === 'tableSizeAtom') return 'sm'
     return null
   })
@@ -176,6 +180,20 @@ describe('ServiceTasksTab', () => {
   beforeEach(() => {
     mockUseAtomValue.mockReset()
     mockUseAtom.mockReset()
+  })
+
+  test('uses the Docker container ID without cAdvisor and formats timestamps in the selected zone', () => {
+    setup({ tasksForService: [{ ...SAMPLE_TASK, Status: {
+      ...SAMPLE_TASK.Status, ContainerStatus: { ContainerID: 'abcdef0123456789' },
+    }}] })
+    expect(screen.getByText('abcdef012345')).toBeInTheDocument()
+    expect(screen.getByText('01/01/2025, 09:00:00')).toBeInTheDocument()
+    expect(screen.getByText('01/01/2025, 10:00:00')).toBeInTheDocument()
+  })
+
+  test('falls back to the cAdvisor ID when Docker has no container ID', () => {
+    setup({ taskMetrics: { 'task-001': { containerId: '/system.slice/docker-abcdef1234567890.scope' } } })
+    expect(screen.getByText('abcdef123456')).toBeInTheDocument()
   })
 
   test('renders a task row with the node name', () => {

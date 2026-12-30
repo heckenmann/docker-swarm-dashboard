@@ -141,6 +141,20 @@ describe('DashboardNavbar (combined)', () => {
 
   // ---- showNavLabelsAtom effect ----
 
+  test.each([false, true])('mobile navigation always has labels and closes on selection (desktop labels: %s)', (showNavLabels) => {
+    setup({ showNavLabels })
+    const button = name => screen.getByRole('button', { name })
+    const toggle = button('Toggle navigation')
+    fireEvent.click(toggle)
+    expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    for (const name of ['Nodes', 'Networks', 'Configs', 'Secrets', 'Settings', 'Refresh', 'Version update']) {
+      expect(button(name)).toHaveTextContent(name)
+    }
+    fireEvent.click(button('Networks'))
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    expect(button('Networks').textContent.trim()).toBe(showNavLabels ? 'Networks' : '')
+  })
+
   test('nav link text labels are visible when showNavLabels is true', () => {
     setup({ showNavLabels: true })
     // The nav links render "{showNavLabels && ' Timeline'}" etc. — text content is non-empty

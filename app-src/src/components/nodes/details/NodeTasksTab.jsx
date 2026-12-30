@@ -4,7 +4,7 @@ import { Table } from 'react-bootstrap'
 import { currentVariantAtom } from '../../../common/store/atoms/themeAtoms'
 import { nodeDetailAtom } from '../../../common/store/atoms/navigationAtoms'
 import { tableSizeAtom } from '../../../common/store/atoms/uiAtoms'
-import { toDefaultDateTimeString } from '../../../common/DefaultDateTimeFormat'
+import { useDateTimeFormat } from '../../../common/hooks/useDateTimeFormat'
 import ServiceName from '../../shared/names/ServiceName'
 import ServiceStatusBadge from '../../services/ServiceStatusBadge'
 import SortableHeader from '../../shared/SortableHeader.jsx'
@@ -23,6 +23,7 @@ import MetricCard from '../../shared/MetricCard.jsx'
 const NodeTasksTab = React.memo(function NodeTasksTab() {
   const currentVariant = useAtomValue(currentVariantAtom)
   const tableSize = useAtomValue(tableSizeAtom)
+  const formatDateTime = useDateTimeFormat()
   const currentNode = useAtomValue(nodeDetailAtom)
 
   const [sortBy, setSortBy] = useState(null)
@@ -155,8 +156,8 @@ const NodeTasksTab = React.memo(function NodeTasksTab() {
                   />
                 </td>
                 <td>{task.DesiredState}</td>
-                <td>{toDefaultDateTimeString(task.CreatedAt)}</td>
-                <td>{toDefaultDateTimeString(task.UpdatedAt)}</td>
+                <td>{formatDateTime(task.CreatedAt)}</td>
+                <td>{formatDateTime(task.UpdatedAt)}</td>
               </tr>
             ))}
         </tbody>

@@ -8,6 +8,8 @@ jest.mock('../../../src/common/store/atoms/themeAtoms', () => ({
 }))
 
 jest.mock('../../../src/common/store/atoms/uiAtoms', () => ({
+  localeAtom: 'localeAtom',
+  timeZoneAtom: 'timeZoneAtom',
   tableSizeAtom: 'tableSizeAtom',
 }))
 
@@ -25,6 +27,13 @@ describe('TaskInfoTable (combined)', () => {
     mockUseAtomValue.mockReset()
     mockUseAtom.mockReset()
     mockUseAtom.mockReturnValue([null, jest.fn()]) // Return array for useAtom
+  })
+
+  test('respects locale and time zone in task details across midnight', () => {
+    mockUseAtomValue.mockImplementation(atom => ({ localeAtom: 'en-GB', timeZoneAtom: 'America/New_York' })[atom])
+    render(<TaskInfoTable taskObj={{ ID: 'test', CreatedAt: '2026-01-01T01:00:00Z', UpdatedAt: '2026-01-01T02:00:00Z' }} />)
+    expect(screen.getByText('31/12/2025, 20:00:00')).toBeInTheDocument()
+    expect(screen.getByText('31/12/2025, 21:00:00')).toBeInTheDocument()
   })
 
   test('tableSizeAtom controls table-sm class', () => {

@@ -42,14 +42,7 @@ const ClusterMetricsHeader = React.memo(function ClusterMetricsHeader() {
           Cluster resources unavailable
         </summary>
         <p className="mt-2 mb-0">
-          Cluster-wide metrics are not enabled. Deploy{' '}
-          <strong>node-exporter</strong> as a global service with the label{' '}
-          <code>
-            {metricsRes.data?.message?.includes('dsd.')
-              ? 'dsd.node-exporter=true'
-              : 'your configured label'}
-          </code>{' '}
-          to visualize cluster resources.
+          {metricsRes.data?.message || 'Cluster-wide metrics are not enabled.'}
         </p>
       </details>
     )
@@ -59,7 +52,10 @@ const ClusterMetricsHeader = React.memo(function ClusterMetricsHeader() {
       <>
         <div className="d-flex flex-wrap justify-content-between gap-1 mb-3 small text-body-secondary">
           <span className="fw-semibold">Resources</span>
-          <span>Aggregated from {metrics.nodesAvailable} nodes</span>
+          <span>
+            Aggregated from {metrics.nodesAvailable}{' '}
+            {metrics.nodesAvailable === 1 ? 'node' : 'nodes'}
+          </span>
         </div>
         <div className="row g-3">
           <div className="col-12 col-md-4" aria-label="Cluster CPU">

@@ -41,6 +41,7 @@ describe('ShowNavLabelsRow', () => {
       )
 
       expect(screen.getByText('Show navigation labels')).toBeInTheDocument()
+      expect(screen.getByText(/mobile menu always shows labels/i)).toBeInTheDocument()
     })
 
     it('renders the switch checked when showNavLabels is true', () => {

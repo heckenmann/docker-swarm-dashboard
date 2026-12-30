@@ -228,6 +228,11 @@ func queryNetworkDetail(ctx context.Context, id string) (networkDetail, error) {
 			return result, errors.New("failed to inspect network")
 		}
 		result.Network = sanitizeNetwork(inspected.Network)
+		// An overlay inspect can report when the daemon joined the network.
+		// Prefer the creation time from the inventory for the same ID.
+		if !entry.Network.Created.IsZero() {
+			result.Network.Created = entry.Network.Created
+		}
 		return result, nil
 	}
 	return networkDetail{}, errDashboardEntityNotFound
