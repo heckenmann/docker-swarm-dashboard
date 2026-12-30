@@ -28,7 +28,7 @@ func TestNetworkInventory(t *testing.T) {
 		}
 		switch {
 		case strings.HasSuffix(r.URL.Path, "/networks"):
-			_, _ = w.Write([]byte(`[{"Id":"shared","Name":"demo_shared","Driver":"overlay","Scope":"swarm","Attachable":true,"Labels":{"com.docker.stack.namespace":"demo","password":"private-label"},"Options":{"encrypted":"","password":"private-option"},"IPAM":{"Config":[{"Subnet":"10.0.0.0/24","Gateway":"10.0.0.1"}]}},{"Id":"ingress","Name":"ingress","Driver":"overlay","Scope":"swarm","Ingress":true},{"Id":"local","Name":"bridge","Driver":"bridge","Scope":"local"}]`))
+			_, _ = w.Write([]byte(`[{"Id":"shared","Name":"demo_shared","Driver":"overlay","Scope":"swarm","Created":"2026-10-29T20:19:06Z","Attachable":true,"Labels":{"com.docker.stack.namespace":"demo","password":"private-label"},"Options":{"encrypted":"","password":"private-option"},"IPAM":{"Config":[{"Subnet":"10.0.0.0/24","Gateway":"10.0.0.1"}]}},{"Id":"ingress","Name":"ingress","Driver":"overlay","Scope":"swarm","Ingress":true},{"Id":"local","Name":"bridge","Driver":"bridge","Scope":"local"}]`))
 		case strings.HasSuffix(r.URL.Path, "/services"):
 			_, _ = w.Write([]byte(`[{"ID":"s1","Spec":{"Name":"web","Labels":{"com.docker.stack.namespace":"demo"},"TaskTemplate":{"Networks":[{"Target":"shared","Aliases":["api"]},{"Target":"gone"}]},"EndpointSpec":{"Mode":"vip","Ports":[{"PublishedPort":8080,"TargetPort":80}]}},"Endpoint":{"Ports":[{"PublishedPort":9090,"TargetPort":80}],"VirtualIPs":[{"NetworkID":"shared","Addr":"10.0.0.2/24"},{"NetworkID":"ingress","Addr":"10.1.0.2/24"}]}},{"ID":"s2","Spec":{"Name":"worker","Networks":[{"Target":"shared"}],"EndpointSpec":{"Mode":"dnsrr"}}}]`))
 		case strings.HasSuffix(r.URL.Path, "/services/s2"):
@@ -38,7 +38,7 @@ func TestNetworkInventory(t *testing.T) {
 			if r.URL.Query().Get("verbose") != "true" {
 				t.Error("verbose inspection missing")
 			}
-			_, _ = w.Write([]byte(`{"Id":"shared","Name":"demo_shared","Driver":"overlay","Scope":"swarm","Containers":{"endpoint":{"Name":"web.1","IPv4Address":"10.0.0.3/24"}},"Peers":[{"Name":"node1","IP":"192.0.2.1"}]}`))
+			_, _ = w.Write([]byte(`{"Id":"shared","Name":"demo_shared","Driver":"overlay","Scope":"swarm","Created":"2026-12-30T17:41:25Z","Containers":{"endpoint":{"Name":"web.1","IPv4Address":"10.0.0.3/24"}},"Peers":[{"Name":"node1","IP":"192.0.2.1"}]}`))
 		case strings.HasSuffix(r.URL.Path, "/networks/ingress"):
 			http.NotFound(w, r)
 		default:
@@ -93,6 +93,9 @@ func TestNetworkInventory(t *testing.T) {
 	detail, err := queryNetworkDetail(ctx, "shared")
 	if err != nil || len(detail.Network.Containers) != 1 || len(detail.Network.Peers) != 1 || inspectCalls != 1 {
 		t.Fatalf("detail %+v %v", detail, err)
+	}
+	if got := detail.Network.Created.Format("2006-01-02"); got != "2026-10-29" {
+		t.Fatalf("inspect replaced inventory creation date: %s", got)
 	}
 	detail, err = queryNetworkDetail(ctx, "ingress")
 	if err != nil || !detail.Missing {

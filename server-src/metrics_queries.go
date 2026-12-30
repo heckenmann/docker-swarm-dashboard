@@ -199,10 +199,6 @@ func queryClusterMetricsSnapshot(ctx context.Context) clusterMetricsResponse {
 		errMsg := "Error listing tasks: " + err.Error()
 		return clusterMetricsResponse{Available: false, Error: &errMsg}
 	}
-	if len(tasks) == 0 {
-		msg := "Node-exporter service found, but no running tasks were detected. Ensure it's deployed as a global service."
-		return clusterMetricsResponse{Available: false, Message: &msg}
-	}
 
 	type nodeResult struct {
 		nodeID  string
@@ -230,6 +226,11 @@ func queryClusterMetricsSnapshot(ctx context.Context) clusterMetricsResponse {
 			parsed, err := parsePrometheusMetrics(metricsText)
 			results <- nodeResult{nodeID: task.NodeID, metrics: parsed, err: err}
 		}(task)
+	}
+
+	if started == 0 {
+		msg := "Node-exporter service found, but no running tasks were detected. Ensure it's deployed as a global service."
+		return clusterMetricsResponse{Available: false, Message: &msg, NodeCount: len(nodes)}
 	}
 
 	var totalCPU int
@@ -275,7 +276,7 @@ func queryClusterMetricsSnapshot(ctx context.Context) clusterMetricsResponse {
 		return clusterMetricsResponse{Available: false, Error: &errMsg, NodeCount: len(nodes)}
 	}
 
-	if nodesWithMetrics == 0 && started > 0 {
+	if nodesWithMetrics == 0 {
 		errMsg := "Failed to fetch metrics from node exporter instances. Check network connectivity."
 		return clusterMetricsResponse{
 			Available: true,

@@ -85,7 +85,9 @@ const StacksComponent = React.memo(function StacksComponent() {
     const servicesWithSortableFields = filteredServices.map((service) => ({
       ...service,
       ServiceNameSortable: service['ShortName'] || service['ServiceName'] || '',
-      ReplicationSortable: service['Replication'] || 0,
+      ReplicationSortable: Number.isFinite(Number(service.Replication))
+        ? Number(service.Replication)
+        : Infinity,
       CreatedSortable: service['Created'] || '',
       UpdatedSortable: service['Updated'] || '',
     }))

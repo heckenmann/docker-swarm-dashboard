@@ -467,6 +467,33 @@ app.get('/docker/networks/:id', (req, res) =>
     : res.status(404).send('Network not found'),
 )
 
+// Keep payloads out of inventory responses, just like the Docker API projection.
+for (const kind of ['configs', 'secrets']) {
+  const resource = {
+    id: 'mock-' + kind,
+    name: kind === 'configs' ? 'demo-settings' : 'demo-token',
+    version: 1,
+    created: '2026-01-01T00:00:00Z',
+    updated: '2026-01-01T00:00:00Z',
+    stack: '',
+    labels: {},
+    missing: false,
+    usage: 'unreferenced',
+    consumers: [],
+  }
+  app.get('/docker/' + kind, (_req, res) =>
+    res.json({ resources: [resource], usageKnown: true }),
+  )
+  app.get('/docker/' + kind + '/:id', (req, res) => {
+    if (req.params.id !== resource.id) return res.status(404).send('Resource not found')
+    if (kind === 'secrets') return res.json(resource)
+    res.json({
+      ...resource,
+      content: { status: 'hidden', value: '', message: 'Content is hidden by server configuration.' },
+    })
+  })
+}
+
 app.get('/health', (_req, res) => {
   res.status(200).send('OK')
 })

@@ -4,6 +4,7 @@ import PropTypes from 'prop-types'
 import { useAtomValue } from 'jotai'
 import { Card, Alert, Spinner } from 'react-bootstrap'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
+import { useDateTimeFormat } from '../../common/hooks/useDateTimeFormat'
 import { baseUrlAtom } from '../../common/store/atoms/foundationAtoms'
 import { viewAtom } from '../../common/store/atoms/navigationAtoms'
 import NodeInfoHeader from './metrics/NodeInfoHeader'
@@ -24,6 +25,7 @@ const NodeMetricsComponent = React.memo(function NodeMetricsComponent({
   nodeId,
 }) {
   const baseURL = useAtomValue(baseUrlAtom)
+  const formatDateTime = useDateTimeFormat()
   const view = useAtomValue(viewAtom)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
@@ -157,7 +159,7 @@ const NodeMetricsComponent = React.memo(function NodeMetricsComponent({
   const tcpData = metricsData.tcp || {}
   const fdData = metricsData.fileDescriptor || {}
   const serverTime = metricsData.serverTime
-    ? new Date(metricsData.serverTime * 1000).toLocaleString()
+    ? formatDateTime(new Date(metricsData.serverTime * 1000))
     : 'N/A'
 
   return (

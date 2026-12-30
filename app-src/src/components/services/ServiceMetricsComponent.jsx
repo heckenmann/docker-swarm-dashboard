@@ -5,6 +5,7 @@ import { useAtomValue } from 'jotai'
 import { Alert, Spinner, Row, Col } from 'react-bootstrap'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import ReactApexChart from 'react-apexcharts'
+import { useDateTimeFormat } from '../../common/hooks/useDateTimeFormat'
 import { baseUrlAtom } from '../../common/store/atoms/foundationAtoms'
 import { isDarkModeAtom } from '../../common/store/atoms/themeAtoms'
 import { viewAtom } from '../../common/store/atoms/navigationAtoms'
@@ -34,6 +35,7 @@ const ServiceMetricsComponent = React.memo(function ServiceMetricsComponent({
   serviceId,
 }) {
   const baseURL = useAtomValue(baseUrlAtom)
+  const formatDateTime = useDateTimeFormat()
   const isDarkMode = useAtomValue(isDarkModeAtom)
   const view = useAtomValue(viewAtom)
   const [loading, setLoading] = useState(true)
@@ -153,7 +155,7 @@ const ServiceMetricsComponent = React.memo(function ServiceMetricsComponent({
   const averageUsage = metricsData.averageUsage || 0
   const averagePercent = metricsData.averagePercent || 0
   const serverTime = metricsData.serverTime
-    ? new Date(metricsData.serverTime * 1000).toLocaleString()
+    ? formatDateTime(new Date(metricsData.serverTime * 1000))
     : 'N/A'
 
   const commonOpts = getCommonChartOptions(isDarkMode)

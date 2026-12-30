@@ -13,7 +13,7 @@ import { sortData } from '../../../common/sortUtils'
 import { viewAtom } from '../../../common/store/atoms/navigationAtoms'
 import { tasksDetailId } from '../../../common/navigationConstants'
 import { formatBytesCompact as formatBytes } from '../../../common/formatUtils'
-import { toDefaultDateTimeString } from '../../../common/DefaultDateTimeFormat'
+import { useDateTimeFormat } from '../../../common/hooks/useDateTimeFormat'
 
 import MetricCard from '../../shared/MetricCard.jsx'
 
@@ -47,6 +47,7 @@ const ServiceTasksTab = React.memo(function ServiceTasksTab({
 }) {
   const currentVariant = useAtomValue(currentVariantAtom)
   const tableSize = useAtomValue(tableSizeAtom)
+  const formatDateTime = useDateTimeFormat()
   const [, setView] = useAtom(viewAtom)
 
   const [sortBy, setSortBy] = useState(null)
@@ -202,6 +203,9 @@ const ServiceTasksTab = React.memo(function ServiceTasksTab({
           {sortedTasks &&
             sortedTasks.map((task, idx) => {
               const metrics = getTaskMetrics(task, taskMetrics)
+              const containerId =
+                task.Status?.ContainerStatus?.ContainerID ||
+                metrics?.containerId
               return (
                 <tr
                   key={
@@ -275,10 +279,10 @@ const ServiceTasksTab = React.memo(function ServiceTasksTab({
                     )}
                   </td>
                   <td>
-                    {metrics && metrics.containerId ? (
+                    {containerId ? (
                       <small>
                         <code>
-                          {metrics.containerId
+                          {containerId
                             .split('/')
                             .pop()
                             .replace('docker-', '')
@@ -290,8 +294,8 @@ const ServiceTasksTab = React.memo(function ServiceTasksTab({
                       <span className="text-muted">-</span>
                     )}
                   </td>
-                  <td>{toDefaultDateTimeString(task.CreatedAt)}</td>
-                  <td>{toDefaultDateTimeString(task.UpdatedAt)}</td>
+                  <td>{formatDateTime(task.CreatedAt)}</td>
+                  <td>{formatDateTime(task.UpdatedAt)}</td>
                   <td>
                     <Button
                       size="sm"

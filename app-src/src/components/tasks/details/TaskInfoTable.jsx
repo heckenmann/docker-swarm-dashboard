@@ -4,7 +4,7 @@ import { useAtomValue } from 'jotai'
 import { Table } from 'react-bootstrap'
 import { currentVariantClassesAtom } from '../../../common/store/atoms/themeAtoms'
 import { tableSizeAtom } from '../../../common/store/atoms/uiAtoms'
-import { toDefaultDateTimeString } from '../../../common/DefaultDateTimeFormat'
+import { useDateTimeFormat } from '../../../common/hooks/useDateTimeFormat'
 import EntityName from '../../shared/names/EntityName'
 import ServiceStatusBadge from '../../services/ServiceStatusBadge'
 
@@ -29,6 +29,7 @@ export function shouldShowSlot(slot) {
 const TaskInfoTable = React.memo(function TaskInfoTable({ taskObj }) {
   const currentVariantClasses = useAtomValue(currentVariantClassesAtom)
   const tableSize = useAtomValue(tableSizeAtom)
+  const formatDateTime = useDateTimeFormat()
 
   if (!taskObj) return null
 
@@ -111,13 +112,13 @@ const TaskInfoTable = React.memo(function TaskInfoTable({ taskObj }) {
             <td>
               <strong>Created</strong>
             </td>
-            <td>{toDefaultDateTimeString(taskObj.CreatedAt)}</td>
+            <td>{formatDateTime(taskObj.CreatedAt)}</td>
           </tr>
           <tr>
             <td>
               <strong>Updated</strong>
             </td>
-            <td>{toDefaultDateTimeString(taskObj.UpdatedAt)}</td>
+            <td>{formatDateTime(taskObj.UpdatedAt)}</td>
           </tr>
         </tbody>
       </Table>

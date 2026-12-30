@@ -1801,6 +1801,16 @@ func TestClusterMetricsHandler_TaskListError(t *testing.T) {
 }
 
 func TestClusterMetricsHandler_NoRunningTasks(t *testing.T) {
+	t.Run("empty", func(t *testing.T) { checkNoRunningExporter(t, []swarm.Task{}) })
+	for _, state := range []swarm.TaskState{swarm.TaskStatePending, swarm.TaskStateStarting} {
+		t.Run(string(state), func(t *testing.T) {
+			checkNoRunningExporter(t, []swarm.Task{{DesiredState: swarm.TaskStateRunning, Status: swarm.TaskStatus{State: state}}})
+		})
+	}
+}
+
+func checkNoRunningExporter(t *testing.T, tasks []swarm.Task) {
+	t.Helper()
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/v1.35/nodes":
@@ -1816,7 +1826,7 @@ func TestClusterMetricsHandler_NoRunningTasks(t *testing.T) {
 			}
 			_ = json.NewEncoder(w).Encode([]swarm.Service{svc})
 		case "/v1.35/tasks":
-			_ = json.NewEncoder(w).Encode([]swarm.Task{}) // No tasks
+			_ = json.NewEncoder(w).Encode(tasks)
 		}
 	}))
 	defer server.Close()

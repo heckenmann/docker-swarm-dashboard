@@ -1,5 +1,5 @@
 import React from 'react'
-import { useEffect, useCallback, startTransition } from 'react'
+import { useState, useEffect, useCallback, startTransition } from 'react'
 import { useAtom, useAtomValue } from 'jotai'
 import {
   Navbar,
@@ -68,7 +68,17 @@ const DashboardNavbar = React.memo(function DashboardNavbar() {
   const logsShowLogs = useAtomValue(logsShowLogsAtom)
   const logsConfig = useAtomValue(logsConfigAtom)
   const maxContentWidth = useAtomValue(maxContentWidthAtom)
-  const showNavLabels = useAtomValue(showNavLabelsAtom)
+  const [expanded, setExpanded] = useState(false)
+  const showNavLabels = useAtomValue(showNavLabelsAtom) || expanded
+
+  // Keep the mobile override out of the desktop layout when resizing.
+  useEffect(() => {
+    if (!expanded || !window.matchMedia) return
+    const desktop = window.matchMedia('(min-width: 1200px)')
+    const collapse = () => setExpanded(false)
+    desktop.addEventListener('change', collapse)
+    return () => desktop.removeEventListener('change', collapse)
+  }, [expanded])
 
   // Use loadables to avoid suspension flickering
   const dashboardSettingsRes = useAtomValue(dashboardSettingsLoadable)
@@ -84,6 +94,7 @@ const DashboardNavbar = React.memo(function DashboardNavbar() {
 
   const navigate = useCallback(
     (id) => {
+      setExpanded(false)
       updateView({ id })
     },
     [updateView],
@@ -105,6 +116,7 @@ const DashboardNavbar = React.memo(function DashboardNavbar() {
   }, [refreshInterval, reloadData])
 
   const refreshAndNotifyUser = () => {
+    setExpanded(false)
     if (refreshInterval) toggleRefresh()
     reloadData()
   }
@@ -135,7 +147,8 @@ const DashboardNavbar = React.memo(function DashboardNavbar() {
 
   return (
     <Navbar
-      collapseOnSelect
+      expanded={expanded}
+      onToggle={setExpanded}
       expand="xl"
       bg={currentVariant}
       variant={currentVariant}
@@ -157,7 +170,10 @@ const DashboardNavbar = React.memo(function DashboardNavbar() {
           Docker Swarm Dashboard{' '}
           <small className="d-none d-sm-inline">{version.version}</small>
         </Navbar.Brand>
-        <Navbar.Toggle aria-controls="responsive-navbar-nav" />
+        <Navbar.Toggle
+          aria-expanded={expanded}
+          aria-controls="responsive-navbar-left responsive-navbar-right"
+        />
         <Navbar.Collapse id="responsive-navbar-left">
           <Nav className="mr-auto">
             {navTip(
@@ -336,6 +352,7 @@ const DashboardNavbar = React.memo(function DashboardNavbar() {
                 onClick={refreshAndNotifyUser}
               >
                 <FontAwesomeIcon icon="sync" />
+                {expanded && ' Refresh'}
               </Button>
             </OverlayTrigger>
             <OverlayTrigger
@@ -354,6 +371,7 @@ const DashboardNavbar = React.memo(function DashboardNavbar() {
                 onClick={() => navigate(versionUpdateId)}
               >
                 <FontAwesomeIcon icon="cloud-download-alt" />
+                {expanded && ' Version update'}
                 {dashboardSettings.versionCheckEnabled &&
                   version.updateAvailable && (
                     <span
