@@ -1,10 +1,10 @@
 [![GitHub release](https://img.shields.io/github/v/release/heckenmann/docker-swarm-dashboard?style=flat-square)](https://github.com/heckenmann/docker-swarm-dashboard/releases/latest)
-![Docker](https://github.com/heckenmann/docker-swarm-dashboard/actions/workflows/docker-release-publish.yml/badge.svg?branch=master)
-![CodeQL](https://github.com/heckenmann/docker-swarm-dashboard/actions/workflows/codeql.yml/badge.svg?branch=master)
-![Cypress](https://github.com/heckenmann/docker-swarm-dashboard/actions/workflows/cypress.yml/badge.svg?branch=master)
-![Frontend CI](https://github.com/heckenmann/docker-swarm-dashboard/actions/workflows/ci-frontend.yml/badge.svg?branch=master)
-![Server Go CI](https://github.com/heckenmann/docker-swarm-dashboard/actions/workflows/go-test-server-src.yml/badge.svg?branch=master)
-![API Build & Healthcheck](https://github.com/heckenmann/docker-swarm-dashboard/actions/workflows/api-test.yml/badge.svg?branch=master)
+[![Docker](https://github.com/heckenmann/docker-swarm-dashboard/actions/workflows/docker-release-publish.yml/badge.svg?branch=master)](https://github.com/heckenmann/docker-swarm-dashboard/actions/workflows/docker-release-publish.yml)
+[![CodeQL](https://github.com/heckenmann/docker-swarm-dashboard/actions/workflows/codeql.yml/badge.svg?branch=master)](https://github.com/heckenmann/docker-swarm-dashboard/actions/workflows/codeql.yml)
+[![Cypress](https://github.com/heckenmann/docker-swarm-dashboard/actions/workflows/cypress.yml/badge.svg?event=pull_request)](https://github.com/heckenmann/docker-swarm-dashboard/actions/workflows/cypress.yml)
+[![Frontend CI](https://github.com/heckenmann/docker-swarm-dashboard/actions/workflows/ci-frontend.yml/badge.svg?branch=master)](https://github.com/heckenmann/docker-swarm-dashboard/actions/workflows/ci-frontend.yml)
+[![Server Go CI](https://github.com/heckenmann/docker-swarm-dashboard/actions/workflows/go-test-server-src.yml/badge.svg?event=pull_request)](https://github.com/heckenmann/docker-swarm-dashboard/actions/workflows/go-test-server-src.yml)
+[![API Build & Healthcheck](https://github.com/heckenmann/docker-swarm-dashboard/actions/workflows/api-test.yml/badge.svg?event=pull_request)](https://github.com/heckenmann/docker-swarm-dashboard/actions/workflows/api-test.yml)
 [![Lint server-src](https://github.com/heckenmann/docker-swarm-dashboard/actions/workflows/lint-server-src.yml/badge.svg)](https://github.com/heckenmann/docker-swarm-dashboard/actions/workflows/lint-server-src.yml)
 
 # docker-swarm-dashboard
