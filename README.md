@@ -1,5 +1,5 @@
 [![GitHub release](https://img.shields.io/github/v/release/heckenmann/docker-swarm-dashboard?style=flat-square)](https://github.com/heckenmann/docker-swarm-dashboard/releases/latest)
-![Docker](https://github.com/heckenmann/docker-swarm-dashboard/actions/workflows/docker-publish.yml/badge.svg?branch=master)
+![Docker](https://github.com/heckenmann/docker-swarm-dashboard/actions/workflows/docker-release-publish.yml/badge.svg?branch=master)
 ![CodeQL](https://github.com/heckenmann/docker-swarm-dashboard/actions/workflows/codeql.yml/badge.svg?branch=master)
 ![Cypress](https://github.com/heckenmann/docker-swarm-dashboard/actions/workflows/cypress.yml/badge.svg?branch=master)
 ![Frontend CI](https://github.com/heckenmann/docker-swarm-dashboard/actions/workflows/ci-frontend.yml/badge.svg?branch=master)
@@ -13,21 +13,22 @@
   <img src="app-src/src/assets/swarm-dashboard.svg" alt="Docker Swarm Dashboard logo" width="240">
 </p>
 
-Dashboard for Docker Swarm Cluster
+Monitor Docker Swarm services, nodes and tasks in a web browser. Follow deployments
+on the timeline, inspect published ports and stream service logs.
 
-Docker-Image Size: < 25 MB
+> [!WARNING]
+> The dashboard connects to the Docker socket and can expose sensitive service
+> configuration and logs. Keep it on a trusted network and restrict access.
+> Use a pinned release in production.
 
-_Use a stable release in production, not the master-build!
-Don't expose this service to the world! The endpoints offer the configuration of your services._
+![Dashboard showing task states across Swarm nodes](screenshots/dashboard-light.png)
 
-If you like this project, please give a ⭐ on github.
-Feedback would be nice.
+The [screenshots](#screenshots) use sample data.
 
-- [Frameworks & Libraries](#frameworks--libraries)
-- [Screenshots](#screenshots)
-- [Getting started](#getting-started)
-- [Development](#development)
-
+- [Getting started](#getting-started) · [Deployment](#docker-composeyml) · [Configuration](#configuration)
+- [Networks](#network-inventory) · [Configs and secrets](#configs-and-secrets-inventories) · [Control plane](#swarm-control-plane-observations)
+- [Metrics](#metrics-integration-optional) · [Logs](#log-retrieval) · [MCP](#model-context-protocol-mcp)
+- [Development](#development) · [Frameworks and libraries](#frameworks--libraries)
 
 ## Frameworks & Libraries
 - [ApexCharts](https://apexcharts.com/)
@@ -41,7 +42,9 @@ Feedback would be nice.
 
 ## Screenshots
 
-![Dashboard - Light Mode](screenshots/dashboard-light.png)
+<details>
+<summary>Show dark mode and individual views</summary>
+
 ![Dashboard - Dark Mode](screenshots/dashboard-dark.png)
 ![Timeline](screenshots/timeline.png)
 ![Stacks](screenshots/stacks.png)
@@ -49,15 +52,30 @@ Feedback would be nice.
 ![Tasks](screenshots/tasks.png)
 ![Ports](screenshots/ports.png)
 ![Logs](screenshots/logs.png)
+![Network details](screenshots/networks.png)
+![Configs](screenshots/configs.png)
+
+</details>
 
 
 ## Getting started
+
+Run the dashboard on a Swarm manager. Choose an image tag, save a
+[Compose example](#docker-composeyml) as `docker-compose.yml` and
+[deploy the stack](#deploy-on-docker-swarm). The examples use `latest`. For reproducible deployments, replace it with a release tag. The repository's own
+`docker-compose.yml` tracks `master`.
+
 ### Tags
+
+Images are available for `linux/amd64` and `linux/arm64`. Stable releases use
+`MAJOR.MINOR.PATCH`. Publishing an older release does not move `latest` backwards.
+
+
 |Tag|Description|Image|
 |---|---|---|
-|e.g. 1.4.1|Stable release|ghcr.io/heckenmann/docker-swarm-dashboard:1.4.1|
+| `MAJOR.MINOR.PATCH` | Specific [release](https://github.com/heckenmann/docker-swarm-dashboard/releases) | `ghcr.io/heckenmann/docker-swarm-dashboard:MAJOR.MINOR.PATCH` |
 |latest|Latest stable release|ghcr.io/heckenmann/docker-swarm-dashboard:latest|
-|master|Current unstable master-build (not well tested)|ghcr.io/heckenmann/docker-swarm-dashboard:master|
+|master|Development build from master|ghcr.io/heckenmann/docker-swarm-dashboard:master|
 
 ### Configuration
 Docker Swarm Dashboard supports environment variables for configuration.
@@ -81,12 +99,14 @@ Docker Swarm Dashboard supports environment variables for configuration.
 | `DSD_NODE_EXPORTER_PORT` / `DSD_CADVISOR_PORT` | Explicit internal exporter port (1–65535), overriding service port discovery. | Auto-detected; fallback `9100` / `8080` |
 | `DSD_NODE_EXPORTER_SCHEME` / `DSD_CADVISOR_SCHEME` | Exporter URL scheme: `http` or `https`. | `http` |
 | `DSD_NODE_EXPORTER_HEADERS` / `DSD_CADVISOR_HEADERS` | JSON object of additional HTTP headers for exporter requests, including optional `Host`. | None |
-| `LOCALE` | Timestamp format based on a [BCP 47](https://www.rfc-editor.org/bcp/bcp47.txt) language tag. | (system) |
-| `TZ` | [IANA Time zone](https://www.iana.org/time-zones) to display timestamps in. | (system) |
+| `LOCALE` | Timestamp format based on a [BCP 47](https://www.rfc-editor.org/bcp/bcp47.txt) language tag. | `en-US` |
+| `TZ` | [IANA Time zone](https://www.iana.org/time-zones) for the server process. | (system) |
 | `DSD_VERSION_CHECK_ENABLED` | When `true`, the system will check for updates and notify in the UI if a new version is available. | `false` |
-| `DSD_VERSION_CHECK_CACHE_TIMEOUT_MINUTES` | Cache duration in minutes for version check results. | `60` |
+| `DSD_VERSION_CHECK_CACHE_TIMEOUT_MINUTES` | Cache duration in minutes for version check results. | `30` |
+| `DSD_VERSION_RELEASE_URL` | Release endpoint for update checks. The JSON response must include `tag_name`. | `https://api.github.com/repos/heckenmann/docker-swarm-dashboard/releases/latest` |
+| `DSD_VERSION` | Override the version reported by the running server. | Build version |
 | `DSD_WELCOME_MESSAGE` | If set, this message will be displayed to the user in a modal dialog when the web application is opened in the browser. | (none) |
-| `DOCKER_API_VERSION` | Overrides the negotiated Docker API version (e.g. `1.41`). Automatic negotiation requires Docker API `1.40` or later (Docker Engine 19.03+). Leave this unset unless a specific version is needed. | (auto-negotiated) |
+| `DOCKER_API_VERSION` | Overrides the negotiated Docker API version. Leave this unset unless a specific version is needed. | (auto-negotiated) |
 
 If `DSD_ALLOWED_ORIGINS` is not set, the server logs a startup warning because all HTTP CORS and WebSocket origins are allowed for backward compatibility.
 
@@ -113,7 +133,8 @@ These environment variables control the default UI state. All settings can be ch
 | `DSD_LOGS_SEARCH_KEYWORD` | Default search keyword for logs. | (none) |
 | `DSD_DARK_MODE` | Enable dark mode by default. Either `true` or `false`. | `false` |
 | `DSD_SHOW_NAMES_BUTTONS` | Show action buttons in entity names by default. Either `true` or `false`. | `true` |
-| `DSD_SHOW_NAV_LABELS` | Show navigation labels by default. Either `true` or `false`. | `false` |
+| `DSD_REFRESH_INTERVAL` | Interval in milliseconds reported by the settings API. This value alone does not start automatic refresh. Select an interval in the UI to enable it. | (unset) |
+| `DSD_SHOW_NAV_LABELS` | Show navigation labels by default on desktop. The mobile menu always shows labels. | `false` |
 | `DSD_MAX_CONTENT_WIDTH` | Maximum content width. Either `fluid` (full width) or `fixed` (container width). | `fluid` |
 
 ### Network inventory
@@ -240,14 +261,15 @@ To connect an agent:
 6. Connect and let the client discover the available tools.
 
 The MCP server exposes read-only information for services, nodes, tasks,
-metrics, logs (when `DSD_HANDLE_LOGS=true`), stacks, published ports, the
+metrics, logs (when `DSD_HANDLE_LOGS=true`), stacks, networks, configs, secret metadata, published ports, the
 timeline, dashboard settings, version, and health. Existing
 `DSD_MASK_ENV` masking is also applied to data returned through MCP.
 
 Tools include `list_services`, `get_service`, `get_service_metrics`,
 `list_nodes`, `get_node`, `get_node_metrics`, `get_cluster_metrics`, `get_cluster_health`,
 `list_tasks`, `get_task`, `get_task_metrics`, `list_stacks`,
-`list_networks`, `get_network`, `list_published_ports`, `get_timeline`, `get_cluster_overview`,
+`list_networks`, `get_network`, `list_configs`, `get_config`, `list_secrets`, `get_secret`,
+`list_published_ports`, `get_timeline`, `get_cluster_overview`,
 `get_dashboard_settings`, `get_version`, and `get_health`. When logs are
 enabled, `list_log_services` and `get_service_logs` are also discoverable.
 Service queries accept IDs or exact names, node queries accept IDs, node
@@ -300,17 +322,15 @@ cost of not reordering late entries in a live stream.
 
 ### Pull Image from ghcr.io
 ```
-docker pull ghcr.io/heckenmann/docker-swarm-dashboard:master
+docker pull ghcr.io/heckenmann/docker-swarm-dashboard:latest
 ```
 
 ### docker-compose.yml
 ```
 ---
-version: '3.5'
-
 services:
   docker-swarm-dashboard:
-    image: ghcr.io/heckenmann/docker-swarm-dashboard:master
+    image: ghcr.io/heckenmann/docker-swarm-dashboard:latest
     deploy:
       replicas: 1
       placement:
@@ -324,19 +344,19 @@ services:
       DSD_MCP_ENABLED: 'true'
 ```
 
-### docker-compose.yml with traefik and basic auth
-This configuration sets a password for access. It is importand to configure ssl in traefik for better security.
+### docker-compose.yml with Traefik and basic authentication
 
-In this example you can login with "**docker / docker**" on port 8080.
+Set `TRAEFIK_IMAGE` to a Traefik image that supports `--providers.docker.swarmMode=true` before deploying this stack.
 
-Have a look at https://doc.traefik.io/traefik/user-guides/docker-compose/acme-tls/
-```
+This HTTP example is for local testing only. Sign in on port 8080 with
+username `docker` and password `docker`. Before using it on a shared network,
+replace the example credentials and [configure TLS in Traefik](https://doc.traefik.io/traefik/user-guides/docker-compose/acme-tls/).
+
+```yaml
 ---
-version: '3.5'
-
 services:
   docker-swarm-dashboard:
-    image: ghcr.io/heckenmann/docker-swarm-dashboard:master
+    image: ghcr.io/heckenmann/docker-swarm-dashboard:latest
     deploy:
       replicas: 1
       placement:
@@ -354,7 +374,7 @@ services:
       - "/var/run/docker.sock:/var/run/docker.sock"
 
   traefik:
-    image: "traefik:v2.9"
+    image: "${TRAEFIK_IMAGE:?Set TRAEFIK_IMAGE to a compatible Traefik image}"
     deploy:
       placement:
         constraints:
@@ -538,26 +558,42 @@ docker service create --name logger chentex/random-logger:latest 50 200
 
 Read the [UI guidelines](docs/ui-guidelines.md) before changing frontend tables,
 icons, filters, or entity actions.
-### Local Build
-```
+
+### Build the image
+
+From the repository root:
+
+```sh
 docker build -t ghcr.io/heckenmann/docker-swarm-dashboard:local .
 ```
 
-### Run api-mock-server
-```
-# from app-src
-yarn run start-api-mock
-```
-### Run UI
-```
-# from app-src
-yarn run start-dev-server
-```
-When you run the UI with the api-mock-server, you have to open the ui with "base"-param (API-URL):
-http://localhost:3000#base="http%3A%2F%2Flocalhost%3A3001%2F"
+### Run the UI with sample data
 
-### Run UI-tests
+Use Yarn Classic and a Node.js version that satisfies the `engines` field in [package.json](app-src/package.json). From the repository root:
+
+```sh
+cd app-src
+yarn install --frozen-lockfile
+yarn start:servers
 ```
-# from app-src
-yarn run cy:run
+
+Open the [local dashboard with the mock API](http://localhost:3000/#base=%22http%3A%2F%2Flocalhost%3A3001%2F%22).
+The UI runs on port 3000 and the mock API on port 3001.
+
+### Test and build
+
+Keep both servers running for Cypress. In another terminal, run these commands
+from `app-src`:
+
+```sh
+yarn test:coverage
+yarn run cy:run --browser electron
+yarn build
+```
+
+Run the server tests from the repository root with a Go toolchain that meets the requirement in [go.mod](server-src/go.mod):
+
+```sh
+cd server-src
+go test -race ./...
 ```
