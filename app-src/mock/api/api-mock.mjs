@@ -1,7 +1,5 @@
 import { fileURLToPath } from 'node:url'
 import path from 'node:path'
-import { Low } from 'lowdb'
-import { JSONFile } from 'lowdb/node'
 import cors from 'cors'
 import { App } from '@tinyhttp/app'
 import fs from 'node:fs/promises'
@@ -13,10 +11,13 @@ const args = process.argv
 const port = parseInt(args[2] || '3001', 10)
 const dataFile = path.join(process.cwd(), 'mock', 'api', 'mocks.json')
 
-const adapter = new JSONFile(dataFile)
-const db = new Low(adapter, {})
-await db.read()
-if (db.data == null) db.data = {}
+// Load the mutable mock fixture once; persistence remains opt-in below.
+const db = { data: {} }
+try {
+  db.data = JSON.parse(await fs.readFile(dataFile, 'utf8')) || {}
+} catch (error) {
+  if (error.code !== 'ENOENT') throw error
+}
 
 // Ensure we have a number of generated services for testing
 const realisticNames = [

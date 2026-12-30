@@ -80,7 +80,6 @@
     "jest-fail-on-console": "^3.3.4",
     "jotai": "^3.1.1",
     "jotai-location": "^0.6.2",
-    "lowdb": "^7.0.1",
     "png-to-ico": "^3.0.2",
     "prettier": "^3.10.3",
     "prism-react-renderer": "^2.4.1",
