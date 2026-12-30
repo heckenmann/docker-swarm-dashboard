@@ -84,6 +84,9 @@ but inert, so a maintainer can permanently disable its original workflow
    publisher and retention workflows; do not enable the retired workflow.
 
 The Actions lock covers this repository's publisher and retention workflow.
+Both workflows use `queue: max` so up to 100 runs can wait without displacing
+earlier releases. Check for cancelled runs after larger bursts. PR builds use
+a separate group per PR and cancel superseded builds.
 The publisher also checks the previous digest immediately before promoting
 and verifies the resulting digest afterwards. This detects drift but is not
 an atomic compare-and-set. A client with separate GHCR write access can still
